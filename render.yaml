@@ -1,0 +1,73 @@
+# Render Blueprint for the ZORQEN API.
+#
+# The Next.js frontend is deployed separately on Vercel; this service is the
+# long-running Express + Socket.IO + cron process. The database is Neon, so it is
+# configured through DATABASE_URL rather than a Render-managed Postgres instance.
+#
+# Deploy: push this file, then in Render Dashboard choose "New > Blueprint" and
+# point it at this repository. Fill the `sync: false` values after creation.
+services:
+  - type: web
+    name: zorqen-api
+    runtime: node
+    plan: free
+    region: oregon
+    # Build from the repository root so npm workspaces and scripts/ are available.
+    rootDir: .
+    buildCommand: bash scripts/render-build.sh
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: HOST
+        value: 0.0.0.0
+      - key: LOG_LEVEL
+        value: info
+
+      # Neon: use the direct (non-pooler) connection string for db push at build
+      # time. Include ?sslmode=require.
+      - key: DATABASE_URL
+        sync: false
+
+      # Generate strong values in the Render dashboard or let Render create them.
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: APP_ENCRYPTION_KEY
+        generateValue: true
+
+      # Set these to the Vercel deployment URL after the frontend is deployed.
+      - key: WEB_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: COOKIE_SECURE
+        value: "true"
+
+      # Render's free filesystem is ephemeral: attachments disappear on redeploy.
+      - key: STORAGE_DRIVER
+        value: local
+      - key: UPLOAD_DIR
+        value: ./uploads
+
+      # Console mail is the only zero-configuration option on the free plan.
+      - key: MAIL_DRIVER
+        value: console
+
+      # Single free instance: in-process cron is fine, but it only runs while the
+      # service is awake (Render spins free services down after inactivity).
+      - key: CRON_ENABLED
+        value: "true"
+
+      # Optional integrations.
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: REDIS_URL
+        sync: false
