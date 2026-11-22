@@ -9,9 +9,17 @@
  */
 const apiServer = process.env.API_SERVER_URL ?? 'http://127.0.0.1:4000';
 
+/**
+ * Dev and production builds write different output directories. Running `next build` while
+ * `next dev` is serving would otherwise overwrite the chunks the dev server is still loading,
+ * producing `Cannot find module './…js'` errors from `.next/server/webpack-runtime.js`.
+ */
+const devDistDir = process.env.NODE_ENV === 'development' ? '.next-dev' : '.next';
+
 /** @type {import('next').NextConfig} */
 const config = {
     reactStrictMode: true,
+    distDir: devDistDir,
     poweredByHeader: false,
     // Small, self-contained server bundle for the Docker image.
     output: 'standalone',

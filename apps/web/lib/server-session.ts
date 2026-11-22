@@ -27,7 +27,11 @@ export const getSession = cache(async (): Promise<Session | null> => {
   try {
     return await api.get<Session>("/auth/me", { headers: { cookie } });
   } catch (error) {
+    // An expired/missing session means "not signed in here". A network failure (the API being
+    // unreachable) must not crash the whole request either — there is no session to resolve, so
+    // treat it the same way and let the login screen take over.
     if (error instanceof ApiError && error.isUnauthorized) return null;
+    if (error instanceof TypeError) return null;
     throw error;
   }
 });
@@ -76,8 +80,10 @@ export const getProjectOrgId = cache(
       if (
         error instanceof ApiError &&
         (error.isUnauthorized || error.status === 403 || error.status === 404)
-      )
-        {return null;}
+      ) {
+        return null;
+      }
+      if (error instanceof TypeError) return null;
       throw error;
     }
   },
