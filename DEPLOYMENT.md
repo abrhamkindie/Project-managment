@@ -79,7 +79,15 @@ Demo login: `ada@zorqen.local` / `Passw0rd!`
 1. Import the repository at <https://vercel.com/import>.
 2. Set **Root Directory** to `apps/web`.
 3. Framework preset: **Next.js**.
-4. Add these environment variables in the Vercel project:
+4. Under **Build & Development Settings**, set **Install Command** to:
+   ```bash
+   npm install --include=dev
+   ```
+   Next.js needs TypeScript, Tailwind, and PostCSS, which live in
+   `devDependencies`. Do not set `NODE_ENV=production` as a Vercel environment
+   variable; Vercel sets it for the build itself, and setting it manually makes
+   npm omit the dev dependencies the build needs.
+5. Add these environment variables in the Vercel project:
 
 | Variable                       | Value                                                                                        |
 | ------------------------------ | -------------------------------------------------------------------------------------------- |
@@ -88,7 +96,7 @@ Demo login: `ada@zorqen.local` / `Passw0rd!`
 | `NEXT_PUBLIC_REALTIME_URL`     | leave empty, or `https://<service>.onrender.com` if using a shared custom domain (see below) |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | optional                                                                                     |
 
-5. Deploy, then copy the production URL back into Render’s `WEB_URL` and
+6. Deploy, then copy the production URL back into Render’s `WEB_URL` and
    `CORS_ORIGINS` and redeploy the API.
 
 ---

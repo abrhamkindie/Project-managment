@@ -27,7 +27,7 @@
     "db:deploy": "npm run prisma:deploy --workspace @zorqen/api",
     "db:seed": "npm run prisma:seed --workspace @zorqen/api",
     "db:generate": "npm run prisma:generate --workspace @zorqen/api",
-    "prepare": "husky"
+    "prepare": "node scripts/prepare.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
