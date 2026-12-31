@@ -228,11 +228,11 @@ function DrawerBody({
       {/* 1. Breadcrumb bar */}
       <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line bg-surface px-4 text-xs">
         <span
-          className="h-2 w-2 shrink-0 rounded-full"
+          className="h-3 w-3 shrink-0 rounded-full"
           style={{ backgroundColor: task.project.color }}
           aria-hidden
         />
-        <span className="truncate font-medium text-ink-soft">
+        <span className="truncate font-semibold text-ink">
           {task.project.name}
         </span>
         {task.number !== null ? (
@@ -399,7 +399,7 @@ function TitleBlock({
           if (event.key === "Enter") event.currentTarget.blur();
         }}
         className={clsx(
-          "-mx-1.5 w-full rounded-md border border-transparent bg-transparent px-1.5 py-0.5 text-[24px] font-semibold leading-tight tracking-tight text-ink outline-none transition",
+          "-mx-1.5 w-full rounded-md border border-transparent bg-transparent px-1.5 py-1 text-[28px] font-bold leading-tight tracking-tight text-ink outline-none transition",
           "hover:border-line focus:border-brand-500 focus:bg-canvas disabled:cursor-default disabled:hover:border-transparent",
         )}
       />
@@ -656,8 +656,8 @@ function PropertyRow({
 }) {
   return (
     <div className="flex items-start gap-3 py-1.5">
-      <div className="flex w-32 shrink-0 items-center gap-2 pt-1 text-sm text-ink-muted">
-        <span className="text-ink-faint">{icon}</span>
+      <div className="flex w-36 shrink-0 items-center gap-2 pt-1 text-sm font-medium text-ink-soft">
+        <span className="text-brand-500">{icon}</span>
         <span>{label}</span>
       </div>
       <div className="min-w-0 flex-1 pt-0.5">
