@@ -77,7 +77,7 @@ export const HEALTH_CLASS: Record<string, string> = {
 };
 
 /** Swatches offered when a project or label is created; the API requires `#rrggbb`. */
-export const PROJECT_COLORS = ['#6366f1', '#0ea5e9', '#14b8a6', '#22c55e', '#f59e0b', '#ef4444', '#f43f5e', '#a855f7'];
+export const PROJECT_COLORS = ['#2596be', '#0ea5e9', '#14b8a6', '#22c55e', '#f59e0b', '#ef4444', '#f43f5e', '#a855f7'];
 export const LABEL_COLORS = ['#0f766e', '#1d4ed8', '#7c3aed', '#be123c', '#b45309', '#334155'];
 
 const toDate = (value?: string | null) => {

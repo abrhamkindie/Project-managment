@@ -210,7 +210,7 @@ model Project {
   teamId      String?
   name        String
   description String?
-  color       String    @default("#6366f1")
+  color       String    @default("#2596be")
   visibility  String    @default("organization")
   status      String    @default("active")
   startDate   DateTime?

@@ -14,7 +14,7 @@ import "./globals.css";
  */
 
 export const viewport: Viewport = {
-  themeColor: "#4f46e5",
+  themeColor: "#2596be",
   width: "device-width",
   initialScale: 1,
 };

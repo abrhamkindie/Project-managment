@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import clsx from 'clsx';
-import { ChevronsUpDown, FolderOpen, PanelLeftClose, PanelLeftOpen, Wifi, WifiOff } from 'lucide-react';
+import { ChevronsUpDown, FolderOpen, Layers, PanelLeftClose, PanelLeftOpen, Wifi, WifiOff } from 'lucide-react';
 import { usePeople, usePresence } from '~/lib/hooks';
 import { projectsPath } from '~/lib/paths';
 import { useRealtime } from '~/lib/realtime';
@@ -52,13 +52,26 @@ export function SidebarNav({
                 collapsed ? 'w-14 px-1.5 py-3' : 'w-60 px-2.5 py-3',
             )}
         >
+            {/* App brand header (Taskora-style) */}
+            <div
+                className={clsx(
+                    'mb-3 flex items-center gap-2 px-1.5',
+                    collapsed && 'justify-center px-0',
+                )}
+            >
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent text-[rgb(var(--on-accent))]">
+                    <Layers className="h-4 w-4" aria-hidden />
+                </span>
+                {!collapsed ? <span className="truncate text-base font-extrabold tracking-tight text-brand-500">Zorqen</span> : null}
+            </div>
+
             {/* Workspace switcher header */}
             <button
                 type="button"
                 onClick={onOpenSwitcher}
                 title={org.name}
                 className={clsx(
-                    'mb-3 flex items-center gap-2 rounded-[3px] px-1.5 py-1 text-sm font-semibold text-ink hover:bg-hover',
+                    'mb-3 flex items-center gap-2 rounded-lg bg-brand-50 px-2 py-1.5 text-sm font-semibold text-ink hover:bg-brand-100',
                     collapsed && 'justify-center px-0',
                 )}
             >

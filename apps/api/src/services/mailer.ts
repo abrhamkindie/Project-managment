@@ -67,7 +67,7 @@ const esc = (value: string): string =>
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 
-const BRAND = "#4f46e5";
+const BRAND = "#2596be";
 const DANGER = "#dc2626";
 const INK = "#111827";
 const MUTED = "#6b7280";

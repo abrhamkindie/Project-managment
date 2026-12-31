@@ -154,7 +154,7 @@ export const teamMembersSchema = z.object({ userIds: z.array(z.string()).min(1).
 const baseProjectSchema = z.object({
     name: z.string().trim().min(2).max(100),
     description: z.string().max(2000).optional().nullable(),
-    color: z.string().regex(/^#[0-9a-fA-F]{6}$/).default('#6366f1'),
+    color: z.string().regex(/^#[0-9a-fA-F]{6}$/).default('#2596be'),
     visibility: z.enum(PROJECT_VISIBILITIES).default('organization'),
     teamId: z.string().optional().nullable(),
     startDate: z.coerce.date().optional().nullable(),
