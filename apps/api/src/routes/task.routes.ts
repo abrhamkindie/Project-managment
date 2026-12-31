@@ -8,12 +8,13 @@ import * as comments from "../services/comment.service.js";
 import * as dependencies from "../services/dependency.service.js";
 import * as time from "../services/time.service.js";
 import { loadTaskAccess } from "../services/access.js";
+import { can } from "../domain/permissions.js";
 import { recordActivity } from "../services/activity.js";
 import { storage } from "../services/storage.js";
 import { prisma } from "../lib/prisma.js";
 import { env } from "../config/env.js";
 import { safeFilename, sniffFile } from "../lib/magic.js";
-import { BadRequest, NotFound } from "../domain/errors.js";
+import { BadRequest, Forbidden, NotFound } from "../domain/errors.js";
 import {
   assignSchema,
   bulkTaskSchema,
@@ -343,10 +344,12 @@ taskRouter.post(
   "/tasks/:id/attachments",
   upload.single("file"),
   asyncHandler(async (req, res) => {
-    const { task, project } = await loadTaskAccess(
+    const { task, project, access } = await loadTaskAccess(
       currentUser(req),
       req.params.id,
     );
+    if (access.projectStatus === 'archived') throw new Forbidden('You cannot change this task');
+    if (access.projectRole === 'viewer') throw new Forbidden('You cannot change this task');
     const file = req.file;
     if (!file) throw new BadRequest("Upload a file under the `file` field");
     // `file.mimetype` is a client-supplied label, not a fact. Trust the leading bytes so

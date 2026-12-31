@@ -12,24 +12,28 @@ import {
 import clsx from "clsx";
 import {
   FolderOpen,
+  LogOut,
   Menu as MenuIcon,
   Plus,
   Search,
+  Settings,
 } from "lucide-react";
-import { useHotkeys, useProjects } from "~/lib/hooks";
+import { useHotkeys, useLogout, useProjects } from "~/lib/hooks";
 import {
   calendarPath,
   membersPath,
   myTasksPath,
   projectPath,
   projectsPath,
+  settingsPath,
   workspacePath,
 } from "~/lib/paths";
 import type { OrganizationSummary, Session } from "~/lib/types";
 import { CreateProjectModal } from "./create-project-modal";
 import { CreateWorkspaceForm } from "./create-workspace";
 import { NotificationBell } from "./notification-bell";
-import { Menu, MenuItem, Modal } from "./ui";
+import { ThemeToggle } from "./theme-toggle";
+import { Avatar, Menu, MenuItem, Modal } from "./ui";
 import { MobileNav, NAV_ITEMS, SidebarNav, visibleNavItems, WorkspaceSwitcherModal } from "./sidebar";
 
 const SIDEBAR_KEY = "zorqen-sidebar-collapsed";
@@ -54,6 +58,7 @@ export function WorkspaceShell({
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  const logout = useLogout();
 
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [createWorkspaceOpen, setCreateWorkspaceOpen] = useState(false);
@@ -108,7 +113,7 @@ export function WorkspaceShell({
   const crumbs = useMemo(() => breadcrumbsFor(pathname, org), [pathname, org]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas">
+    <div className="flex h-screen flex-col overflow-hidden bg-canvas">
       {/* —— Top navigation —— */}
       <header className="sticky top-0 z-40 flex h-12 shrink-0 items-center gap-2 border-b border-line bg-surface px-2 sm:px-3">
         <button
@@ -157,12 +162,39 @@ export function WorkspaceShell({
           </Menu>
         </div>
 
-        <div className="flex shrink-0 items-center gap-0.5">
+        <div className="flex shrink-0 items-center gap-1">
+          <ThemeToggle />
           <NotificationBell slug={org.slug} />
+          <Menu
+            align="right"
+            trigger={() => (
+              <button
+                type="button"
+                className="flex items-center gap-1.5 rounded-full p-0.5 transition hover:bg-hover"
+                aria-label="Account menu"
+              >
+                <Avatar user={session.user} size="sm" />
+              </button>
+            )}
+          >
+            <MenuItem
+              icon={<Settings className="h-4 w-4" />}
+              onSelect={() => router.push(settingsPath(org.slug))}
+            >
+              Settings
+            </MenuItem>
+            <MenuItem
+              icon={<LogOut className="h-4 w-4" />}
+              tone="danger"
+              onSelect={() => logout.mutate()}
+            >
+              Sign out
+            </MenuItem>
+          </Menu>
         </div>
       </header>
 
-      <div className="flex min-h-0 min-w-0 flex-1">
+      <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
         <SidebarNav
           session={session}
           org={org}
@@ -200,7 +232,7 @@ export function WorkspaceShell({
               </span>
             ))}
           </div>
-          <main className="min-h-0 min-w-0 flex-1">{children}</main>
+          <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">{children}</main>
         </div>
       </div>
 
@@ -226,9 +258,10 @@ export function WorkspaceShell({
 
       {createWorkspaceOpen ? (
         <Modal
-          title="Create workspace"
-          description="A new workspace starts empty, with you as its admin."
+          title="Create a workspace"
+          description="Start a new workspace for a team, client, or project."
           onClose={() => setCreateWorkspaceOpen(false)}
+          width="max-w-md"
         >
           <CreateWorkspaceForm
             onDone={(slug) => router.push(workspacePath(slug, "projects"))}

@@ -8,12 +8,10 @@ import { fullName } from '~/lib/format';
 import { settingsPath } from '~/lib/paths';
 import type { Session } from '~/lib/types';
 import { Avatar, Menu, MenuItem } from '../ui';
-import { ThemeToggle } from '../theme-toggle';
 
 /**
- * Sidebar footer: who you are, and the three things you reach for from the rail —
- * appearance, settings, sign out. The header keeps only the notification bell so
- * the account lives in exactly one place.
+ * Sidebar footer: who you are, and the two things you reach for from the rail —
+ * settings and sign out. Appearance (theme) lives in the top-right header.
  */
 export function AccountFooter({
     session,
@@ -47,7 +45,7 @@ export function AccountFooter({
                 </button>
             )}
         >
-            <MenuItem icon={<Settings className="h-4 w-4" />} onSelect={() => router.push(settingsPath())}>
+            <MenuItem icon={<Settings className="h-4 w-4" />} onSelect={() => router.push(settingsPath(session.organizations[0]?.slug))}>
                 Settings
             </MenuItem>
             <MenuItem icon={<LogOut className="h-4 w-4" />} tone="danger" onSelect={() => logout.mutate()}>
@@ -61,7 +59,6 @@ export function AccountFooter({
     return (
         <div className="flex items-center justify-between gap-1 border-t border-line pt-2">
             {menu}
-            <ThemeToggle />
         </div>
     );
 }

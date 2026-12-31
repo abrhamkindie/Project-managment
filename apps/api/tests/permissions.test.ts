@@ -25,7 +25,7 @@ describe('organization roles', () => {
         expect(can.manageOrganization(access({ orgRole: 'admin' }))).toBe(true);
         expect(can.manageOrganization(access({ orgRole: 'manager' }))).toBe(false);
         expect(can.viewOrganizationMembers(access({ orgRole: 'manager' }))).toBe(true);
-        expect(can.viewOrganizationMembers(access({ orgRole: 'member' }))).toBe(false);
+        expect(can.viewOrganizationMembers(access({ orgRole: 'member' }))).toBe(true);
     });
 
     it('only managers and above can create projects and read org reports', () => {

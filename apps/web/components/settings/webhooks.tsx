@@ -6,6 +6,7 @@ import { WEBHOOK_EVENT_LABEL, WEBHOOK_EVENTS, formatDateTime, relativeTime } fro
 import { useCreateWebhook, useDeleteWebhook, useRotateWebhookSecret, useTestWebhook, useUpdateWebhook, useWebhookDeliveries, useWebhooks } from '~/lib/hooks';
 import type { CreatedWebhookDto, WebhookDto, WebhookEvent } from '~/lib/types';
 import { Badge, Button, ErrorNote, Field, Input, Spinner } from '../ui';
+import { useConfirm } from '../confirm';
 import { PanelBlock, SecretNote } from './shared';
 
 /**
@@ -85,6 +86,7 @@ export function WebhooksPanel({ orgId }: { orgId: string }) {
 function WebhookRow({ orgId, hook }: { orgId: string; hook: WebhookDto }) {
     const update = useUpdateWebhook(orgId);
     const remove = useDeleteWebhook(orgId);
+    const confirm = useConfirm();
     const rotate = useRotateWebhookSecret(orgId);
     const test = useTestWebhook(orgId);
     const [showLog, setShowLog] = useState(false);
@@ -129,7 +131,11 @@ function WebhookRow({ orgId, hook }: { orgId: string; hook: WebhookDto }) {
                     >
                         Rotate
                     </Button>
-                    <Button size="sm" variant="ghost" icon={<Trash2 className="h-3.5 w-3.5" />} aria-label="Delete endpoint" onClick={() => remove.mutate(hook.id)} />
+                    <Button size="sm" variant="ghost" icon={<Trash2 className="h-3.5 w-3.5" />} aria-label="Delete endpoint" onClick={async () => {
+                        if (await confirm({ title: 'Delete webhook endpoint', description: `Delete ${hook.url}?`, confirmLabel: 'Delete', tone: 'danger', icon: <Trash2 className="h-5 w-5" /> })) {
+                            remove.mutate(hook.id);
+                        }
+                    }} />
                 </div>
             </div>
 

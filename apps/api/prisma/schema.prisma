@@ -165,6 +165,8 @@ model Invitation {
   // JSON-encoded id arrays so an invite can drop the acceptee straight into projects/teams.
   teamIds     String    @default("[]")
   projectIds  String    @default("[]")
+  /// Project role applied to the invited projects (member by default).
+  projectRole String    @default("member")
 
   org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   invitedBy User         @relation(fields: [invitedById], references: [id], onDelete: Cascade)
@@ -233,7 +235,7 @@ model Project {
   @@index([orgId, status])
 }
 
-/// role: lead | member
+/// role: lead | member | viewer
 model ProjectMember {
   id        String   @id @default(cuid())
   projectId String

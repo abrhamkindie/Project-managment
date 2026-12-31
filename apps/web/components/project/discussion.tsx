@@ -6,6 +6,7 @@ import { formatDateTime, fullName, relativeTime } from '~/lib/format';
 import { useComments, usePeople } from '~/lib/hooks';
 import type { LightUser, TaskDetailDto, TimelineEntry } from '~/lib/types';
 import { Avatar, Button, Select, Textarea } from '../ui';
+import { useConfirm } from '../confirm';
 
 /** What `usePeople` hands back: a member row's user, without the org-role wrapper. */
 type Person = LightUser & { isActive: boolean };
@@ -22,6 +23,7 @@ const MENTION = /@\[([^\]]+)\]\(([^)\s]+)\)/g;
  */
 export function Discussion({ task, orgId, viewerId, canComment }: { task: TaskDetailDto; orgId: string; viewerId: string; canComment: boolean }) {
     const comments = useComments(task.id);
+    const confirm = useConfirm();
     const [draft, setDraft] = useState('');
     const [editing, setEditing] = useState<string | null>(null);
 
@@ -61,7 +63,19 @@ export function Discussion({ task, orgId, viewerId, canComment }: { task: TaskDe
                                 comments.edit.mutate({ commentId: id, body });
                                 setEditing(null);
                             }}
-                            onDelete={(id) => comments.remove.mutate(id)}
+                            onDelete={async (id) => {
+                                if (
+                                    await confirm({
+                                        title: 'Delete comment',
+                                        description: 'This comment will be removed.',
+                                        confirmLabel: 'Delete',
+                                        tone: 'danger',
+                                        icon: <Trash2 className="h-5 w-5" />,
+                                    })
+                                ) {
+                                    comments.remove.mutate(id);
+                                }
+                            }}
                         />
                     ))}
                 </ul>

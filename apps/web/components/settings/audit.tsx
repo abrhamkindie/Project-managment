@@ -93,10 +93,10 @@ export function AuditPanel({ orgId, admin }: { orgId: string; admin: boolean }) 
                     </Select>
                 </Field>
                 <Field label="From">
-                    <Input type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
+                    <Input type="date" value={from} max={to || undefined} onChange={(event) => setFrom(event.target.value)} />
                 </Field>
                 <Field label="To">
-                    <Input type="date" value={to} onChange={(event) => setTo(event.target.value)} />
+                    <Input type="date" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} />
                 </Field>
                 <div className="flex gap-2 sm:col-span-2 lg:col-span-4">
                     <Button type="submit" size="sm" variant="primary" loading={feed.isFetching}>

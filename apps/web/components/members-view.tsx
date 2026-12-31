@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Mail, ShieldCheck, UserPlus, Users, X } from 'lucide-react';
+import { CheckCircle2, Mail, ShieldCheck, Trash2, UserPlus, UserX, Users, X } from 'lucide-react';
 import { formatDate, fullName, presenceLabel } from '~/lib/format';
 import clsx from 'clsx';
 import {
@@ -16,6 +16,7 @@ import {
 import { canManageMembers, isManagerPlus } from '~/lib/roles';
 import type { MemberDto, OrgRole } from '~/lib/types';
 import { Avatar, Badge, Button, EmptyState, ErrorNote, Field, Input, Modal, PresenceDot, Select, Spinner } from './ui';
+import { useConfirm } from './confirm';
 import { Page, PageHeader, Section } from './page-shell';
 import { UserPicker } from './user-picker';
 
@@ -31,6 +32,7 @@ export function MembersView({ orgId, viewerId, role, ownerId }: { orgId: string;
     const presence = usePresence(orgId);
     const teams = useTeams(orgId);
     const admin = useWorkspaceAdmin(orgId);
+    const confirm = useConfirm();
 
     const canManage = canManageMembers(role);
     const canOrganize = isManagerPlus(role);
@@ -121,9 +123,35 @@ export function MembersView({ orgId, viewerId, role, ownerId }: { orgId: string;
                                 )}
 
                                 {canManage && member.user.id !== viewerId && member.user.id !== ownerId ? (
-                                    <Button variant="ghost" size="sm" aria-label={`Remove ${fullName(member.user)}`} onClick={() => setPendingRemove(member)}>
-                                        <X className="h-4 w-4" />
-                                    </Button>
+                                    <>
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={async () => {
+                                                if (
+                                                    await confirm({
+                                                        title: member.user.isActive ? 'Deactivate member' : 'Reactivate member',
+                                                        description: member.user.isActive
+                                                            ? `${fullName(member.user)} will no longer be able to sign in.`
+                                                            : `${fullName(member.user)} will be able to sign in again.`,
+                                                        confirmLabel: member.user.isActive ? 'Deactivate' : 'Activate',
+                                                        tone: member.user.isActive ? 'danger' : 'primary',
+                                                        icon: member.user.isActive ? <UserX className="h-5 w-5" /> : <CheckCircle2 className="h-5 w-5" />,
+                                                    })
+                                                ) {
+                                                    admin.setMemberActive.mutate({
+                                                        userId: member.user.id,
+                                                        isActive: !member.user.isActive,
+                                                    });
+                                                }
+                                            }}
+                                        >
+                                            {member.user.isActive ? 'Deactivate' : 'Activate'}
+                                        </Button>
+                                        <Button variant="ghost" size="sm" aria-label={`Remove ${fullName(member.user)}`} onClick={() => setPendingRemove(member)}>
+                                            <X className="h-4 w-4" />
+                                        </Button>
+                                    </>
                                 ) : null}
                             </li>
                         );
@@ -239,6 +267,7 @@ const listOf = <T,>(value: T[] | undefined): T[] => value ?? [];
 function InvitationsSection({ orgId, onInvite }: { orgId: string; onInvite: () => void }) {
     const invitations = useInvitations(orgId);
     const admin = useWorkspaceAdmin(orgId);
+    const confirm = useConfirm();
 
     if (invitations.isLoading) return null;
     const items = listOf(invitations.data);
@@ -262,7 +291,7 @@ function InvitationsSection({ orgId, onInvite }: { orgId: string; onInvite: () =
                             <span className="ml-2 text-xs capitalize text-ink-faint">{invitation.role}</span>
                         </span>
                         <span className="text-xs text-ink-faint">expires {formatDate(invitation.expiresAt)}</span>
-                        <Button size="sm" variant="ghost" aria-label={`Revoke ${invitation.email}`} loading={admin.revokeInvitation.isPending} onClick={() => admin.revokeInvitation.mutate(invitation.id)}>
+                        <Button size="sm" variant="ghost" aria-label={`Revoke ${invitation.email}`} loading={admin.revokeInvitation.isPending} onClick={async () => { if (await confirm({ title: 'Revoke invitation', description: `Revoke the invitation sent to ${invitation.email}?`, confirmLabel: 'Revoke', tone: 'danger', icon: <Trash2 className="h-5 w-5" /> })) admin.revokeInvitation.mutate(invitation.id); }}>
                             Revoke
                         </Button>
                     </li>

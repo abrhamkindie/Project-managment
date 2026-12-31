@@ -14,12 +14,13 @@ import {
     readRefreshToken,
     revokeAllSessions,
     revokeSession,
+    revokeSessionById,
     rotateSession,
     setSessionCookies,
 } from '../services/session.js';
 import { Unauthorized } from '../domain/errors.js';
 import { env } from '../config/env.js';
-import { fingerprint } from '../lib/crypto.js';
+import { fingerprint, hashSecret } from '../lib/crypto.js';
 import {
     changePasswordSchema,
     forgotPasswordSchema,
@@ -186,6 +187,26 @@ authRouter.delete(
     asyncHandler(async (req, res) => {
         await revokeAllSessions(currentUser(req).id);
         clearSessionCookies(res);
+        res.json({ ok: true });
+    }),
+);
+
+/** Revoke one device's session by its id, so a single unfamiliar device can be signed out. */
+authRouter.delete(
+    '/sessions/:id',
+    authenticate,
+    asyncHandler(async (req, res) => {
+        const user = currentUser(req);
+        await revokeSessionById(user.id, req.params.id);
+        // If the revoked token is the one this browser holds, sign it out too.
+        const raw = readRefreshToken(req);
+        if (raw) {
+            const stored = await prisma.refreshToken.findUnique({
+                where: { tokenHash: hashSecret(raw) },
+                select: { id: true },
+            });
+            if (stored?.id === req.params.id) clearSessionCookies(res);
+        }
         res.json({ ok: true });
     }),
 );

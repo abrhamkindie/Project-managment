@@ -1,19 +1,18 @@
 'use client';
 
-import { Monitor, Moon, Sun } from 'lucide-react';
+import { Moon, Sun } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useTheme, type Theme } from '~/lib/theme';
 
 const OPTIONS: { value: Theme; label: string; icon: typeof Sun }[] = [
     { value: 'light', label: 'Light', icon: Sun },
-    { value: 'system', label: 'System', icon: Monitor },
     { value: 'dark', label: 'Dark', icon: Moon },
 ];
 
 /**
- * A compact three-way theme switch (light / system / dark). Rendered once in the workspace header
- * and once on the settings screen; `variant="bar"` is the tight header pill, `variant="row"` is the
- * wider segmented control used in settings.
+ * A compact two-way theme switch (light / dark). Rendered in the workspace header and on the
+ * auth screen. `variant="bar"` is the tight header pill, `variant="row"` is the wider segmented
+ * control.
  */
 export function ThemeToggle({ variant = 'bar' }: { variant?: 'bar' | 'row' }) {
     const { theme, setTheme } = useTheme();

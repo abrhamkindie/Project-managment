@@ -12,7 +12,8 @@ import {
 } from '~/lib/hooks';
 import { formatDate } from '~/lib/format';
 import type { CycleDto, CycleStatus } from '~/lib/types';
-import { Button, Field, Input, Modal, Skeleton } from '../ui';
+import { Button, Field, Input, Modal, ProgressBar, Skeleton } from '../ui';
+import { useConfirm } from '../confirm';
 
 const STATUS_TONE: Record<CycleStatus, string> = {
     draft: 'bg-slate-100 text-slate-600',
@@ -39,6 +40,7 @@ export function CyclesModal({ projectId, canEdit, onClose }: { projectId: string
     const update = useUpdateCycle(projectId);
     const close = useCloseCycle(projectId);
     const remove = useDeleteCycle(projectId);
+    const confirm = useConfirm();
 
     const [draft, setDraft] = useState({ name: '', startsAt: todayPlus(0), endsAt: todayPlus(14) });
     const [showForm, setShowForm] = useState(false);
@@ -64,7 +66,7 @@ export function CyclesModal({ projectId, canEdit, onClose }: { projectId: string
                 <p className="py-6 text-center text-sm text-ink-muted">No cycles yet. Create one to start planning a sprint.</p>
             ) : null}
 
-            <ul className="divide-y divide-line">
+            <ul className="card divide-y divide-line overflow-hidden">
                 {cycles.data?.map((cycle) => (
                     <CycleRow
                         key={cycle.id}
@@ -73,7 +75,11 @@ export function CyclesModal({ projectId, canEdit, onClose }: { projectId: string
                         busy={update.isPending || close.isPending || remove.isPending}
                         onActivate={() => update.mutate({ cycleId: cycle.id, patch: { status: 'active' } })}
                         onCloseCycle={() => close.mutate(cycle.id)}
-                        onDelete={() => remove.mutate(cycle.id)}
+                        onDelete={async () => {
+                            if (await confirm({ title: 'Delete cycle', description: `Delete ${cycle.name}? Tasks are detached.`, confirmLabel: 'Delete', tone: 'danger', icon: <Trash2 className="h-5 w-5" /> })) {
+                                remove.mutate(cycle.id);
+                            }
+                        }}
                     />
                 ))}
             </ul>
@@ -86,10 +92,10 @@ export function CyclesModal({ projectId, canEdit, onClose }: { projectId: string
                         </Field>
                         <div className="grid grid-cols-2 gap-3">
                             <Field label="Starts">
-                                <Input type="date" value={draft.startsAt} onChange={(event) => setDraft((d) => ({ ...d, startsAt: event.target.value }))} />
+                                <Input type="date" value={draft.startsAt} max={draft.endsAt || undefined} onChange={(event) => setDraft((d) => ({ ...d, startsAt: event.target.value }))} />
                             </Field>
                             <Field label="Ends">
-                                <Input type="date" value={draft.endsAt} onChange={(event) => setDraft((d) => ({ ...d, endsAt: event.target.value }))} />
+                                <Input type="date" value={draft.endsAt} min={draft.startsAt || undefined} onChange={(event) => setDraft((d) => ({ ...d, endsAt: event.target.value }))} />
                             </Field>
                         </div>
                         <div className="flex justify-end gap-2">
@@ -137,6 +143,7 @@ function CycleRow({
                 <p className="mt-0.5 text-xs text-ink-muted">
                     #{cycle.number} · {formatDate(cycle.startsAt)} – {formatDate(cycle.endsAt)} · {cycle.doneCount}/{cycle.taskCount} done{cycle.taskCount > 0 ? ` (${pct}%)` : ''}
                 </p>
+                {cycle.taskCount > 0 ? <ProgressBar value={pct} className="mt-1.5 h-1.5 w-40" tone={pct === 100 ? 'success' : 'brand'} /> : null}
             </div>
             {canEdit ? (
                 <div className="flex shrink-0 items-center gap-1">

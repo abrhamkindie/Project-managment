@@ -49,8 +49,7 @@ export const NAV_ITEMS: NavItem[] = [
     { id: 'projects', label: 'Projects', icon: FolderOpen, href: (slug) => projectsPath(slug), section: 'workspace' },
     { id: 'analytics', label: 'Analytics', icon: BarChart3, href: (slug) => workspacePath(slug, 'analytics'), section: 'workspace', pending: true },
     { id: 'members', label: 'Members', icon: Users, href: (slug) => membersPath(slug), section: 'workspace' },
-    // Settings lives outside `/w/<slug>` (account-level, org-independent), so it ignores the slug.
-    { id: 'settings', label: 'Settings', icon: Settings, href: () => settingsPath(), section: 'workspace' },
+    { id: 'settings', label: 'Settings', icon: Settings, href: (slug) => settingsPath(slug), section: 'workspace' },
 ];
 
 /** What the sidebar/drawer/palette render — shipped entries only. */

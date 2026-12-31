@@ -7,6 +7,7 @@ import { formatMins, formatStopwatch, toDateInput } from '~/lib/format';
 import { useAddTimeEntry, useDeleteTimeEntry, useStartTimer, useStopTimer, useTaskTime } from '~/lib/hooks';
 import type { TaskDetailDto } from '~/lib/types';
 import { Button } from '../ui';
+import { useConfirm } from '../confirm';
 
 /**
  * Timer and logged-time panel.
@@ -25,6 +26,7 @@ export function TimeBlock({ task }: { task: TaskDetailDto }) {
     const stop = useStopTimer(task.id, task.projectId);
     const addEntry = useAddTimeEntry(task.id, task.projectId);
     const remove = useDeleteTimeEntry(task.id, task.projectId);
+    const confirm = useConfirm();
     const [now, setNow] = useState(() => Date.now());
     const [formOpen, setFormOpen] = useState(false);
 
@@ -120,7 +122,11 @@ export function TimeBlock({ task }: { task: TaskDetailDto }) {
                             </span>
                             <button
                                 type="button"
-                                onClick={() => remove.mutate(entry.id)}
+                                                                 onClick={async () => {
+                                                                     if (await confirm({ title: 'Delete time entry', description: 'This logged time will be removed.', confirmLabel: 'Delete', tone: 'danger', icon: <Trash2 className="h-5 w-5" /> })) {
+                                                                         remove.mutate(entry.id);
+                                                                     }
+                                                                 }}
                                 disabled={remove.isPending}
                                 aria-label="Delete time entry"
                                 className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-ink-faint transition hover:bg-danger/10 hover:text-danger disabled:opacity-40"

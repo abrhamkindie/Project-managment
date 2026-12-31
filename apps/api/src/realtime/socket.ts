@@ -1,5 +1,7 @@
 import type { Server as HttpServer } from "node:http";
 import { Server, type Socket } from "socket.io";
+import { createAdapter } from "@socket.io/redis-adapter";
+import { Redis } from "ioredis";
 import { prisma } from "../lib/prisma.js";
 import { env } from "../config/env.js";
 import { logger } from "../lib/logger.js";
@@ -75,7 +77,32 @@ export function initRealtime(httpServer: HttpServer): Server {
     pingTimeout: 20_000,
   });
 
-  logger.info("Redis adapter disabled, using in-memory Socket.IO adapter");
+  if (env.hasRedis) {
+    const pubClient = env.REDIS_URL
+      ? new Redis(env.REDIS_URL)
+      : new Redis({
+          host: env.REDIS_HOST!,
+          port: env.REDIS_PORT!,
+          password: env.REDIS_PASSWORD,
+          db: env.REDIS_DB ?? 0,
+        });
+    const subClient = env.REDIS_URL
+      ? new Redis(env.REDIS_URL)
+      : new Redis({
+          host: env.REDIS_HOST!,
+          port: env.REDIS_PORT!,
+          password: env.REDIS_PASSWORD,
+          db: env.REDIS_DB ?? 0,
+        });
+    io.adapter(createAdapter(pubClient, subClient));
+    logger.info("Redis adapter enabled for Socket.IO");
+  } else if (env.isProd) {
+    logger.warn(
+      "Redis is not configured; Socket.IO uses the in-memory adapter, which does not scale across replicas",
+    );
+  } else {
+    logger.info("Redis adapter disabled, using in-memory Socket.IO adapter");
+  }
 
   io.use(async (socket, next) => {
     try {

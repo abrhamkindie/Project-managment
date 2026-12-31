@@ -138,3 +138,11 @@ export async function revokeAllSessions(userId: string): Promise<void> {
     data: { revokedAt: new Date() },
   });
 }
+
+/** Revoke one refresh token by id, but only if it belongs to the given user. */
+export async function revokeSessionById(userId: string, sessionId: string): Promise<void> {
+  await prisma.refreshToken.updateMany({
+    where: { id: sessionId, userId, revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
+}

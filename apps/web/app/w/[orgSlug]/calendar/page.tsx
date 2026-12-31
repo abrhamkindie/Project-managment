@@ -16,7 +16,7 @@ export default async function CalendarPage({ params }: { params: Promise<{ orgSl
     const { session, org } = await requireWorkspace(orgSlug);
 
     return (
-        <Page wide>
+        <Page wide className="flex h-full min-h-0 flex-1 flex-col">
             <PageHeader title="Calendar" description="Due dates across every project you can reach in this workspace." />
             <CalendarView orgId={org.id} slug={org.slug} viewerId={session.user.id} timezone={session.user.timezone} />
         </Page>

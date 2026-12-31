@@ -48,7 +48,7 @@ export function SidebarNav({
     return (
         <aside
             className={clsx(
-                'sticky top-12 hidden h-[calc(100vh-3rem)] shrink-0 flex-col border-r border-line bg-surface transition-[width] duration-150 lg:flex',
+                'hidden h-full shrink-0 flex-col border-r border-line bg-surface transition-[width] duration-150 lg:flex',
                 collapsed ? 'w-14 px-1.5 py-3' : 'w-60 px-2.5 py-3',
             )}
         >

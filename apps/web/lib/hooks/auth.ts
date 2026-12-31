@@ -66,6 +66,14 @@ export function useProfile() {
             },
             onError: (error) => toast.error(messageOf(error)),
         }),
+        revokeSession: useMutation({
+            mutationFn: (sessionId: string) => api.del<{ ok: boolean }>(`/auth/sessions/${sessionId}`),
+            onSuccess: () => {
+                client.invalidateQueries({ queryKey: keys.activeSessions });
+                toast.success('Device signed out');
+            },
+            onError: (error) => toast.error(messageOf(error)),
+        }),
     };
 }
 
@@ -195,7 +203,6 @@ export function useResetPassword() {
 
 export function useAcceptInvitation() {
     const client = useQueryClient();
-    const router = useRouter();
     const toast = useToast();
     return useMutation({
         mutationFn: (token: string) => api.post<{ orgId: string; name: string; role: string }>('/organizations/invitations/accept', { token }),
@@ -205,7 +212,10 @@ export function useAcceptInvitation() {
             // Land in the workspace that was joined, not in whichever one happens to be first.
             const joined = session?.organizations.find((org) => org.id === result.orgId);
             toast.success(`You joined ${result.name}`);
-            router.replace(joined ? `/w/${joined.slug}/dashboard` : homeFor(session ?? { organizations: [] }));
+            const target = joined ? `/w/${joined.slug}/dashboard` : homeFor(session ?? { organizations: [] });
+            // A hard navigation guarantees the invited workspace is loaded, even if the client router
+            // keeps a stale view of the previous workspace.
+            window.location.assign(target);
         },
         onError: (error) => toast.error(messageOf(error)),
     });

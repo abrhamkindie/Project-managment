@@ -17,6 +17,8 @@ import { TaskList } from './task-list';
 import { FieldDictionaryProvider, taskMatchesFieldFilter } from './fields';
 import { QuickAdd } from './quick-add';
 import { ProjectSettingsModal } from './settings-modal';
+import { useProjectFilters } from './use-project-filters';
+import { useTaskSelection } from './use-task-selection';
 import { ProjectMembersModal } from './members-modal';
 import { CyclesModal } from './cycles-modal';
 import { AutomationsModal } from './automations-modal';
@@ -57,45 +59,30 @@ export function ProjectWorkspace({
     const updateTask = useUpdateTask();
 
     const [view, setView] = useState<View>('board');
-    const [term, setTerm] = useState('');
-    const [mineOnly, setMineOnly] = useState(false);
-    const [labelId, setLabelId] = useState('');
-    const [cycleId, setCycleId] = useState('');
-    const [fieldId, setFieldId] = useState('');
-    const [fieldValue, setFieldValue] = useState('');
-    const [columnIds, setColumnIds] = useState<string[]>([]);
-    const [showFilters, setShowFilters] = useState(false);
+    const filters = useProjectFilters();
+    const selectionState = useTaskSelection();
+    const {
+        term,
+        setTerm,
+        mineOnly,
+        setMineOnly,
+        labelId,
+        setLabelId,
+        cycleId,
+        setCycleId,
+        fieldId,
+        setFieldId,
+        fieldValue,
+        setFieldValue,
+        columnIds,
+        setColumnIds,
+        showFilters,
+        setShowFilters,
+    } = filters;
+    const { selectMode, setSelectMode, selection, setSelection, toggleSelect, toggleMany, clearSelection } = selectionState;
     const [modal, setModal] = useState<'settings' | 'members' | 'cycles' | 'automations' | null>(null);
     const [createOpen, setCreateOpen] = useState(false);
     const [taskId, setTaskId] = useState<string | null>(initialTaskId);
-    const [selectMode, setSelectMode] = useState(false);
-    const [selection, setSelection] = useState<Set<string>>(() => new Set());
-
-    const toggleSelect = useCallback((id: string) => {
-        setSelection((prev) => {
-            const next = new Set(prev);
-            if (next.has(id)) next.delete(id);
-            else next.add(id);
-            return next;
-        });
-    }, []);
-
-    /** Column/group header control: add or remove a whole set at once. */
-    const toggleMany = useCallback((ids: string[], selected: boolean) => {
-        setSelection((prev) => {
-            const next = new Set(prev);
-            for (const id of ids) {
-                if (selected) next.add(id);
-                else next.delete(id);
-            }
-            return next;
-        });
-    }, []);
-
-    const clearSelection = useCallback(() => {
-        setSelection(new Set());
-        setSelectMode(false);
-    }, []);
 
     // Leaving selection mode by keyboard is the normal way out once you have ticked twenty cards.
     useEffect(() => {
@@ -230,7 +217,7 @@ export function ProjectWorkspace({
 
     return (
         // The shell header is `h-14`, so this is exactly the room left for a board that scrolls itself.
-        <div className="flex h-[calc(100vh-3.5rem)] min-h-0 flex-col">
+        <div className="flex h-full min-h-0 flex-col">
             <header className="border-b border-line bg-surface px-4 pb-3 pt-4 sm:px-5">
                 <Link href={projectsPath(slug)} className="inline-flex items-center gap-1 text-xs text-ink-muted hover:text-ink">
                     <ChevronLeft className="h-3.5 w-3.5" />
@@ -466,7 +453,7 @@ export function ProjectWorkspace({
             </header>
 
             <FieldDictionaryProvider fields={fieldDefs}>
-                <main className="relative min-h-0 flex-1 bg-canvas">
+                <main className="relative min-h-0 flex-1 overflow-y-auto bg-canvas">
                     {view === 'board' ? (
                         <Board
                             orgId={orgId}
@@ -488,13 +475,23 @@ export function ProjectWorkspace({
                             onReschedule={(taskIdForMove, patch) => updateTask.mutate({ taskId: taskIdForMove, patch })}
                         />
                     ) : view === 'calendar' ? (
-                        <div className="mx-auto max-w-6xl px-4 py-5">
-                            <CalendarView orgId={orgId} slug={slug} viewerId={viewerId} timezone={timezone} projectId={projectId} canEdit={canEdit} onOpen={open} />
+                        <div className="flex h-full min-h-0 flex-col px-4 py-4">
+                            <CalendarView
+                                orgId={orgId}
+                                slug={slug}
+                                viewerId={viewerId}
+                                timezone={timezone}
+                                projectId={projectId}
+                                canEdit={canEdit}
+                                onOpen={open}
+                                selectedTaskId={taskId}
+                                filters={{ term, labelId, cycleId, fieldFilter, fields: fieldDefs, mineOnly }}
+                            />
                         </div>
                     ) : view === 'insights' ? (
                         <ProjectInsights orgId={orgId} projectId={projectId} />
                     ) : (
-                        <div className="mx-auto max-w-5xl px-4 py-5">
+                        <div className="w-full px-4 py-5">
                             <TaskList
                                 orgId={orgId}
                                 projectId={projectId}

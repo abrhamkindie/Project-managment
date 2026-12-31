@@ -147,50 +147,55 @@ export function DashboardView({ orgId, slug }: { orgId: string; slug: string }) 
                     }
                 />
             ) : (
-                <div className="space-y-8 animate-fade-in">
+                <div className="space-y-6 animate-fade-in">
+                    {/* Layer 0 — status cards */}
+                    <section aria-label="Status overview">
+                        <StatusCards projects={projects} totals={totals} />
+                    </section>
+
                     {/* Layer 1 — KPI ribbon */}
                     <section aria-label="Key metrics">
-                        <div className="card overflow-hidden">
-                            <div className="grid divide-y divide-line sm:grid-cols-2 sm:divide-x sm:divide-y-0 xl:grid-cols-4">
-                                <Stat
-                                    label="Open tasks"
-                                    value={totals.open}
-                                    hint={`${totals.tasks} total`}
-                                    icon={ListChecks}
-                                />
-                                <Stat
-                                    label="Overdue"
-                                    value={totals.overdue}
-                                    hint={`${totals.dueSoon} due soon`}
-                                    tone={totals.overdue > 0 ? 'danger' : 'neutral'}
-                                    icon={AlertTriangle}
-                                />
-                                <Stat
-                                    label="Completed"
-                                    value={totals.completed}
-                                    hint={`${totals.created} created in window`}
-                                    tone="success"
-                                    icon={CheckCircle2}
-                                />
-                                <Stat
-                                    label="Completion rate"
-                                    value={percent(totals.completionRate)}
-                                    hint={`avg ${formatHours(totals.avgCompletionHours)} to finish`}
-                                    icon={TrendingUp}
-                                />
-                            </div>
+                        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                            <StatCard
+                                label="Open tasks"
+                                value={totals.open}
+                                hint={`${totals.tasks} total`}
+                                icon={ListChecks}
+                                tone="neutral"
+                            />
+                            <StatCard
+                                label="Overdue"
+                                value={totals.overdue}
+                                hint={`${totals.dueSoon} due soon`}
+                                icon={AlertTriangle}
+                                tone={totals.overdue > 0 ? 'danger' : 'neutral'}
+                            />
+                            <StatCard
+                                label="Completed"
+                                value={totals.completed}
+                                hint={`${totals.created} created in window`}
+                                icon={CheckCircle2}
+                                tone="success"
+                            />
+                            <StatCard
+                                label="Completion rate"
+                                value={percent(totals.completionRate)}
+                                hint={`avg ${formatHours(totals.avgCompletionHours)} to finish`}
+                                icon={TrendingUp}
+                                tone="brand"
+                            />
                         </div>
                     </section>
 
                     {/* Layer 2 — diagnosis */}
                     <section className="space-y-3" aria-label="Delivery">
                         <SectionLabel>Delivery</SectionLabel>
-                        <div className="grid gap-4 xl:grid-cols-5">
-                            <Panel className="xl:col-span-3" title="Throughput" subtitle="Created vs completed" action={<Legend />}>
+                        <div className="grid gap-4 xl:grid-cols-2">
+                            <Panel title="Throughput" subtitle="Created vs completed" action={<Legend />}>
                                 <ThroughputChart buckets={throughput} />
                             </Panel>
 
-                            <Panel className="xl:col-span-2" title="Needs attention" subtitle="Act on these first">
+                            <Panel title="Needs attention" subtitle="Act on these first">
                                 <Attention totals={totals} projects={projects} />
                             </Panel>
                         </div>
@@ -212,19 +217,17 @@ export function DashboardView({ orgId, slug }: { orgId: string; slug: string }) 
                     {/* Layer 3 — portfolio detail */}
                     <section className="space-y-3" aria-label="Portfolio">
                         <SectionLabel>Portfolio</SectionLabel>
-                        <div className="grid gap-4 xl:grid-cols-5">
-                            <Panel className="xl:col-span-3" title="Project health">
+                        <div className="grid gap-4 xl:grid-cols-2">
+                            <Panel title="Project health">
                                 <ProjectHealthTable rows={projects} slug={slug} />
                             </Panel>
-                            <div className="grid gap-4 xl:col-span-2">
-                                <Panel title="Member progress" subtitle="Done vs assigned per person">
-                                    <WorkloadTable rows={workload} />
-                                </Panel>
-                                <Panel title="Milestones">
-                                    <Milestones rows={milestones} />
-                                </Panel>
-                            </div>
+                            <Panel title="Member progress" subtitle="Done vs assigned per person">
+                                <WorkloadTable rows={workload} />
+                            </Panel>
                         </div>
+                        <Panel title="Milestones">
+                            <Milestones rows={milestones} />
+                        </Panel>
                     </section>
                 </div>
             )}
@@ -276,7 +279,7 @@ function Legend() {
     );
 }
 
-function Stat({
+function StatCard({
     label,
     value,
     hint,
@@ -286,28 +289,75 @@ function Stat({
     label: string;
     value: number | string;
     hint?: string;
-    tone?: 'neutral' | 'success' | 'danger';
+    tone?: 'neutral' | 'success' | 'danger' | 'brand' | 'warning';
     icon?: ComponentType<{ className?: string }>;
 }) {
+    const iconTone = {
+        neutral: 'text-ink-faint bg-canvas',
+        success: 'text-green-600 bg-green-50',
+        danger: 'text-danger bg-red-50',
+        brand: 'text-brand-600 bg-brand-50',
+        warning: 'text-amber-600 bg-amber-50',
+    }[tone];
     const valueTone = {
         neutral: 'text-ink',
         success: 'text-ink',
         danger: 'text-danger',
-    }[tone];
-    const iconTone = {
-        neutral: 'text-ink-faint',
-        success: 'text-green-600',
-        danger: 'text-danger',
+        brand: 'text-ink',
+        warning: 'text-amber-700',
     }[tone];
 
     return (
-        <div className="relative px-5 py-5">
-            <div className="flex items-center justify-between gap-2">
+        <div className="card flex items-center gap-4 px-5 py-4 transition hover:border-line-strong">
+            {Icon ? (
+                <span className={clsx('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg', iconTone)}>
+                    <Icon className="h-5 w-5" aria-hidden />
+                </span>
+            ) : null}
+            <div className="min-w-0 flex-1">
                 <p className="text-xs font-medium text-ink-muted">{label}</p>
-                {Icon ? <Icon className={clsx('h-3.5 w-3.5 shrink-0', iconTone)} aria-hidden /> : null}
+                <p className={clsx('mt-1 text-2xl font-semibold leading-none tracking-tight tabular-nums', valueTone)}>{value}</p>
+                {hint ? <p className="mt-1.5 truncate text-xs text-ink-faint">{hint}</p> : null}
             </div>
-            <p className={clsx('mt-2 text-3xl font-semibold leading-none tracking-tight tabular-nums', valueTone)}>{value}</p>
-            {hint ? <p className="mt-2 truncate text-xs text-ink-faint">{hint}</p> : null}
+        </div>
+    );
+}
+
+function StatusCards({ projects, totals }: { projects: ProjectHealthRow[]; totals: { overdue: number; open: number } }) {
+    const counts = {
+        on_track: projects.filter((row) => row.health === 'on_track').length,
+        at_risk: projects.filter((row) => row.health === 'at_risk').length,
+        off_track: projects.filter((row) => row.health === 'off_track').length,
+        empty: projects.filter((row) => row.health === 'empty').length,
+    };
+    const cards = [
+        { label: 'On track', value: counts.on_track, icon: CheckCircle2, tone: 'success' as const, detail: 'Projects progressing well' },
+        { label: 'At risk', value: counts.at_risk, icon: AlertTriangle, tone: 'warning' as const, detail: 'Needs attention soon' },
+        { label: 'Off track', value: counts.off_track, icon: ShieldAlert, tone: 'danger' as const, detail: 'Requires escalation' },
+        { label: 'Overdue tasks', value: totals.overdue, icon: CalendarClock, tone: 'danger' as const, detail: 'Past their due date' },
+    ];
+    return (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {cards.map(({ label, value, icon: Icon, tone, detail }) => {
+                const iconTone = {
+                    success: 'text-green-600 bg-green-50',
+                    warning: 'text-amber-600 bg-amber-50',
+                    danger: 'text-danger bg-red-50',
+                }[tone];
+                const valueTone = value > 0 && tone === 'danger' ? 'text-danger' : 'text-ink';
+                return (
+                    <div key={label} className="card flex items-center gap-4 px-5 py-4 transition hover:border-line-strong">
+                        <span className={clsx('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg', iconTone)}>
+                            <Icon className="h-5 w-5" aria-hidden />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                            <p className="text-xs font-medium text-ink-muted">{label}</p>
+                            <p className={clsx('mt-1 text-2xl font-semibold leading-none tracking-tight tabular-nums', valueTone)}>{value}</p>
+                            <p className="mt-1.5 truncate text-xs text-ink-faint">{detail}</p>
+                        </div>
+                    </div>
+                );
+            })}
         </div>
     );
 }
