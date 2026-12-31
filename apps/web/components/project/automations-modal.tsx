@@ -30,6 +30,7 @@ import type {
     TaskStatus,
 } from '~/lib/types';
 import { Badge, Button, ErrorNote, Field, Input, Modal, Select, Skeleton } from '../ui';
+import { useConfirm } from '../confirm';
 
 /**
  * Project automations: a trigger, optional filters, and a list of fixed action primitives.
@@ -101,6 +102,7 @@ export function AutomationsModal({
     const create = useCreateAutomation(projectId);
     const update = useUpdateAutomation(projectId);
     const remove = useDeleteAutomation(projectId);
+    const confirm = useConfirm();
     const labels = useLabels(orgId);
     const roster = usePeople(orgId);
 
@@ -132,6 +134,7 @@ export function AutomationsModal({
     return (
         <Modal title="Automations" description="Rules that run when something happens in this project." onClose={onClose} width="max-w-2xl">
             <div className="space-y-5">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-faint">Existing rules</h3>
                 <ul className="space-y-2">
                     {rules.isLoading ? <Skeleton className="h-16 w-full" /> : null}
                     {(rules.data ?? []).map((rule) => (
@@ -151,7 +154,11 @@ export function AutomationsModal({
                                             {rule.active ? 'Pause' : 'Resume'}
                                         </Button>
                                         <Button size="sm" variant="ghost" icon={<Pencil className="h-3.5 w-3.5" />} aria-label="Edit rule" onClick={() => startEdit(rule)} />
-                                        <Button size="sm" variant="ghost" icon={<Trash2 className="h-3.5 w-3.5" />} aria-label="Delete rule" onClick={() => remove.mutate(rule.id)} />
+                                        <Button size="sm" variant="ghost" icon={<Trash2 className="h-3.5 w-3.5" />} aria-label="Delete rule" onClick={async () => {
+                                            if (await confirm({ title: 'Delete automation rule', description: 'This rule will stop running.', confirmLabel: 'Delete', tone: 'danger', icon: <Trash2 className="h-5 w-5" /> })) {
+                                                remove.mutate(rule.id);
+                                            }
+                                        }} />
                                     </div>
                                 ) : null}
                             </div>

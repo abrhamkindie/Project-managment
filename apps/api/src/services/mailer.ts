@@ -185,7 +185,7 @@ function compose(input: ComposeInput): Mail {
               <td align="right" valign="middle"><a href="${esc(env.WEB_URL)}" style="color:${MUTED};font-size:13px;text-decoration:none">Visit ZORQEN &rarr;</a></td>
             </tr>
           </table>
-          <p style="margin:16px 0 0;font-size:12px;line-height:1.6;color:${MUTED}">You&rsquo;re receiving this because you have an ZORQEN account. Manage what lands in your inbox any time from <a href="${esc(env.WEB_URL)}/settings" style="color:${MUTED};text-decoration:underline">notification preferences</a>.</p>
+          <p style="margin:16px 0 0;font-size:12px;line-height:1.6;color:${MUTED}">You&rsquo;re receiving this because you have a ZORQEN account. Manage what lands in your inbox any time from <a href="${esc(env.WEB_URL)}/settings" style="color:${MUTED};text-decoration:underline">notification preferences</a>.</p>
         </td></tr>
 
       </table>

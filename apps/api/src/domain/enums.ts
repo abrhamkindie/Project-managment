@@ -12,7 +12,7 @@ export const ORG_ROLES = ['admin', 'manager', 'member'] as const;
 export const orgRoleSchema = z.enum(ORG_ROLES);
 export type OrgRole = z.infer<typeof orgRoleSchema>;
 
-export const PROJECT_ROLES = ['lead', 'member'] as const;
+export const PROJECT_ROLES = ['lead', 'member', 'viewer'] as const;
 export const projectRoleSchema = z.enum(PROJECT_ROLES);
 export type ProjectRole = z.infer<typeof projectRoleSchema>;
 

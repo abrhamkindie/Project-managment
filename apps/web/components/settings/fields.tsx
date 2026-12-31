@@ -17,6 +17,7 @@ import {
 import { isManagerPlus } from '~/lib/roles';
 import type { CustomFieldDto, CustomFieldType, OrgRole } from '~/lib/types';
 import { Button, ErrorNote, Field, Input, Select, Spinner } from '../ui';
+import { useConfirm } from '../confirm';
 import { PanelBlock } from './shared';
 
 /**
@@ -94,6 +95,7 @@ function FieldRow({
     const [editing, setEditing] = useState(false);
     const update = useUpdateCustomField(orgId, projectId);
     const remove = useDeleteCustomField(orgId, projectId);
+    const confirm = useConfirm();
 
     return (
         <div className="px-3 py-2.5">
@@ -119,7 +121,11 @@ function FieldRow({
                             icon={<Trash2 className="h-3.5 w-3.5" />}
                             aria-label={`Delete ${field.name}`}
                             loading={remove.isPending && remove.variables === field.id}
-                            onClick={() => remove.mutate(field.id)}
+                            onClick={async () => {
+                                if (await confirm({ title: 'Delete custom field', description: `Delete ${field.name}? Values stored for it are removed too.`, confirmLabel: 'Delete', tone: 'danger', icon: <Trash2 className="h-5 w-5" /> })) {
+                                    remove.mutate(field.id);
+                                }
+                            }}
                         />
                     </>
                 ) : null}

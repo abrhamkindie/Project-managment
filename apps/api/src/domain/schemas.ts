@@ -132,12 +132,15 @@ export const inviteSchema = z.object({
     role: z.enum(ORG_ROLES).default('member'),
     teamIds: z.array(z.string()).max(20).optional(),
     projectIds: z.array(z.string()).max(20).optional(),
+    // Project role applied to every project in `projectIds` (member by default).
+    projectRole: z.enum(PROJECT_ROLES).default('member'),
 });
 export type InviteInput = z.infer<typeof inviteSchema>;
 
 export const acceptInviteSchema = z.object({ token: z.string().min(10) });
 
 export const memberRoleSchema = z.object({ role: z.enum(ORG_ROLES) });
+export const memberActiveSchema = z.object({ isActive: z.boolean() });
 
 export const createTeamSchema = z.object({
     name: z.string().trim().min(2).max(60),
@@ -148,7 +151,7 @@ export const teamMembersSchema = z.object({ userIds: z.array(z.string()).min(1).
 
 // ---------------------------------------------------------------------- projects
 
-export const createProjectSchema = z.object({
+const baseProjectSchema = z.object({
     name: z.string().trim().min(2).max(100),
     description: z.string().max(2000).optional().nullable(),
     color: z.string().regex(/^#[0-9a-fA-F]{6}$/).default('#6366f1'),
@@ -158,11 +161,22 @@ export const createProjectSchema = z.object({
     dueDate: z.coerce.date().optional().nullable(),
     memberIds: z.array(z.string()).max(200).optional(),
 });
+
+export const createProjectSchema = baseProjectSchema.superRefine((value, ctx) => {
+    if (value.startDate && value.dueDate && value.startDate.getTime() > value.dueDate.getTime()) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['startDate'], message: 'Start date cannot be after due date' });
+    }
+});
 export type CreateProjectInput = z.infer<typeof createProjectSchema>;
 
-export const updateProjectSchema = createProjectSchema
+export const updateProjectSchema = baseProjectSchema
     .partial()
-    .extend({ status: z.enum(PROJECT_STATUSES).optional() });
+    .extend({ status: z.enum(PROJECT_STATUSES).optional() })
+    .superRefine((value, ctx) => {
+        if (value.startDate && value.dueDate && value.startDate.getTime() > value.dueDate.getTime()) {
+            ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['startDate'], message: 'Start date cannot be after due date' });
+        }
+    });
 export type UpdateProjectInput = z.infer<typeof updateProjectSchema>;
 
 export const projectMemberSchema = z.object({
@@ -287,7 +301,12 @@ export const createTaskSchema = z.object({
     recurrence: recurrenceRuleSchema.optional().nullable(),
     assigneeIds: z.array(z.string()).max(50).optional(),
     labelIds: z.array(z.string()).max(30).optional(),
-});
+})
+    .superRefine((value, ctx) => {
+        if (value.startDate && value.dueDate && value.startDate.getTime() > value.dueDate.getTime()) {
+            ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['startDate'], message: 'Start date cannot be after due date' });
+        }
+    });
 export type CreateTaskInput = z.infer<typeof createTaskSchema>;
 
 export const updateTaskSchema = z.object({
@@ -305,7 +324,12 @@ export const updateTaskSchema = z.object({
     cycleId: z.string().optional().nullable(),
     /** Send a rule object to (re)apply recurrence, or null to clear it. */
     recurrence: recurrenceRuleSchema.optional().nullable(),
-});
+})
+    .superRefine((value, ctx) => {
+        if (value.startDate && value.dueDate && value.startDate.getTime() > value.dueDate.getTime()) {
+            ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['startDate'], message: 'Start date cannot be after due date' });
+        }
+    });
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
 
 export const assignSchema = z.object({
@@ -649,6 +673,7 @@ export type ProjectMemberInput = z.infer<typeof projectMemberSchema>;
 export type CreateOrganizationInput = z.infer<typeof createOrganizationSchema>;
 export type UpdateOrganizationInput = z.infer<typeof updateOrganizationSchema>;
 export type MemberRoleInput = z.infer<typeof memberRoleSchema>;
+export type MemberActiveInput = z.infer<typeof memberActiveSchema>;
 export type CreateTeamInput = z.infer<typeof createTeamSchema>;
 export type TeamMembersInput = z.infer<typeof teamMembersSchema>;
 export type CreateLabelInput = z.infer<typeof createLabelSchema>;

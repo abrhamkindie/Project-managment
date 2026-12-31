@@ -134,6 +134,16 @@ export function useWorkspaceAdmin(orgId: string) {
             },
             onError: (error) => toast.error(messageOf(error)),
         }),
+        setMemberActive: useMutation({
+            mutationFn: ({ userId, isActive }: { userId: string; isActive: boolean }) =>
+                api.patch<{ userId: string; isActive: boolean }>(`/organizations/${orgId}/members/${userId}/active`, { isActive }),
+            onSuccess: (_data, variables) => {
+                void client.invalidateQueries({ queryKey: keys.members(orgId) });
+                void client.invalidateQueries({ queryKey: keys.myTasks(orgId) });
+                toast.success(variables.isActive ? 'Member activated' : 'Member deactivated');
+            },
+            onError: (error) => toast.error(messageOf(error)),
+        }),
         revokeInvitation: useMutation({
             mutationFn: (invitationId: string) => api.del<{ id: string }>(`/organizations/${orgId}/invitations/${invitationId}`),
             onSuccess: () => void client.invalidateQueries({ queryKey: keys.invitations(orgId) }),

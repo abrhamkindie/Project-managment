@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import clsx from 'clsx';
-import { Bookmark, X } from 'lucide-react';
+import { Bookmark, Trash2, X } from 'lucide-react';
 import { useCreateSavedFilter, useDeleteSavedFilter, useSavedFilters } from '~/lib/hooks';
+import { useConfirm } from './confirm';
 import type { SavedFilterDto } from '~/lib/types';
 
 /**
@@ -69,6 +70,7 @@ export function SavedFilterBar({
     const filters = useSavedFilters(orgId);
     const create = useCreateSavedFilter(orgId);
     const remove = useDeleteSavedFilter(orgId);
+    const confirm = useConfirm();
     const [naming, setNaming] = useState(false);
     const [name, setName] = useState('');
 
@@ -95,7 +97,11 @@ export function SavedFilterBar({
                 <SavedChip
                     key={filter.id}
                     filter={filter}
-                    onDelete={() => remove.mutate(filter.id)}
+                    onDelete={async () => {
+                        if (await confirm({ title: 'Delete saved filter', description: `Delete ${filter.name}?`, confirmLabel: 'Delete', tone: 'danger', icon: <Trash2 className="h-5 w-5" /> })) {
+                            remove.mutate(filter.id);
+                        }
+                    }}
                     onApply={() => onApply(filter.params)}
                 />
             ))}

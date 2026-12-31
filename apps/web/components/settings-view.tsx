@@ -23,7 +23,8 @@ import {
 import { homeFor, workspacePath } from "~/lib/paths";
 import { isManagerPlus, isWorkspaceAdmin } from "~/lib/roles";
 import type { NotificationPrefs, OrgRole, Session } from "~/lib/types";
-import { Avatar, Button, ErrorNote, Field, Input, Select, Spinner } from "./ui";
+import { Avatar, Button, ErrorNote, Field, Input, Select, Spinner, Tabs } from "./ui";
+import { useConfirm } from "./confirm";
 import { Page, PageHeader, Section } from "./page-shell";
 import { ApiTokensPanel } from "./settings/tokens";
 import { AuditPanel } from "./settings/audit";
@@ -41,47 +42,70 @@ import { WebhooksPanel } from "./settings/webhooks";
  * rendered from the session envelope, so the page never has to guess which workspace is
  * "current" — and each panel re-checks the role it needs, because the API is the authority.
  */
-export function SettingsView({ session }: { session: Session }) {
-  return (
-    <div className="min-h-screen">
-      <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-line bg-surface px-4">
-        <Link
-          href={homeFor(session)}
-          className="inline-flex items-center gap-1 text-sm text-ink-muted hover:text-ink"
-        >
-          <ChevronLeft className="h-4 w-4" />
-          Back to workspace
-        </Link>
-        <span className="flex items-center gap-2 text-sm text-ink-muted">
-          <Avatar user={session.user} size="sm" />
-          {session.user.email}
-        </span>
-      </header>
+type SettingsTab = "account" | "security" | "workspaces";
 
-      <Page>
+export function SettingsView({ session, embedded = false }: { session: Session; embedded?: boolean }) {
+  const [tab, setTab] = useState<SettingsTab>("account");
+
+  return (
+    <div>
+      {!embedded ? (
+        <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-line bg-surface px-4">
+          <Link
+            href={homeFor(session)}
+            className="inline-flex items-center gap-1 text-sm text-ink-muted hover:text-ink"
+          >
+            <ChevronLeft className="h-4 w-4" />
+            Back to workspace
+          </Link>
+          <span className="flex items-center gap-2 text-sm text-ink-muted">
+            <Avatar user={session.user} size="sm" />
+            {session.user.email}
+          </span>
+        </header>
+      ) : null}
+
+      <Page wide>
         <PageHeader
           title="Settings"
           description="Your profile, how ZORQEN reaches you, and the workspaces you administer."
         />
 
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
-          <div className="space-y-8">
-            <ProfileSection session={session} />
-            <NotificationSection />
-            <PasswordSection />
-            <Section title="Credentials">
-              <div className="space-y-4">
-                <TwoFactorPanel />
-                <ApiTokensPanel />
-              </div>
-            </Section>
-            <WorkspaceSections session={session} />
-          </div>
+        <Tabs
+          value={tab}
+          onChange={(next) => setTab(next as SettingsTab)}
+          options={[
+            { value: "account", label: "Account" },
+            { value: "security", label: "Security" },
+            { value: "workspaces", label: "Workspaces" },
+          ]}
+        />
 
-          <div className="space-y-8">
-            <SessionsSection />
-            <SignOutSection />
-          </div>
+        <div className="mt-6 space-y-8">
+          {tab === "account" ? (
+            <div className="grid gap-8 lg:grid-cols-2">
+              <ProfileSection session={session} />
+              <NotificationSection />
+            </div>
+          ) : null}
+
+          {tab === "security" ? (
+            <>
+              <div className="grid gap-8 lg:grid-cols-2">
+                <PasswordSection />
+                <Section title="Credentials">
+                  <div className="space-y-4">
+                    <TwoFactorPanel />
+                    <ApiTokensPanel />
+                  </div>
+                </Section>
+              </div>
+              <SessionsSection />
+              <SignOutSection />
+            </>
+          ) : null}
+
+          {tab === "workspaces" ? <WorkspaceSections session={session} /> : null}
         </div>
       </Page>
     </div>
@@ -307,6 +331,17 @@ function PasswordSection() {
 function SessionsSection() {
   const sessions = useSessions();
   const profile = useProfile();
+  const confirm = useConfirm();
+
+  const terminate = async (sessionId: string) => {
+    const ok = await confirm({
+      title: 'Sign out this device?',
+      description: 'That device will need to sign in again.',
+      confirmLabel: 'Sign out',
+      tone: 'danger',
+    });
+    if (ok) profile.revokeSession.mutate(sessionId);
+  };
 
   return (
     <Section
@@ -328,10 +363,10 @@ function SessionsSection() {
         {(sessions.data ?? []).map((entry) => (
           <li
             key={entry.id}
-            className="flex items-start gap-2.5 px-4 py-3 text-sm"
+            className="flex items-center gap-2.5 px-4 py-3 text-sm"
           >
-            <MonitorSmartphone className="mt-0.5 h-4 w-4 shrink-0 text-ink-faint" />
-            <span className="min-w-0">
+            <MonitorSmartphone className="h-4 w-4 shrink-0 text-ink-faint" />
+            <span className="min-w-0 flex-1">
               <span className="block truncate text-ink-soft">
                 {entry.userAgent ?? "Unknown device"}
               </span>
@@ -340,6 +375,14 @@ function SessionsSection() {
                 {formatDateTime(entry.lastUsedAt ?? entry.createdAt)}
               </span>
             </span>
+            <Button
+              size="sm"
+              variant="ghost"
+              loading={profile.revokeSession.isPending}
+              onClick={() => terminate(entry.id)}
+            >
+              Terminate
+            </Button>
           </li>
         ))}
         {sessions.data && sessions.data.length === 0 ? (

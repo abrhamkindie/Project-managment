@@ -2,12 +2,13 @@
 
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Crown, Mail, UserPlus, X } from 'lucide-react';
+import { Crown, Mail, Trash2, UserPlus, X } from 'lucide-react';
 import { fullName } from '~/lib/format';
 import { useInviteMembers, usePeople, useProjectMembers } from '~/lib/hooks';
 import { keys } from '~/lib/queries';
 import type { OrgRole, ProjectDetailDto, ProjectRole } from '~/lib/types';
 import { Avatar, Button, Field, Modal, Select, Spinner } from '../ui';
+import { useConfirm } from '../confirm';
 import { UserPicker } from '../user-picker';
 
 /**
@@ -19,6 +20,7 @@ import { UserPicker } from '../user-picker';
  */
 export function ProjectMembersModal({ project, orgId, onClose }: { project: ProjectDetailDto; orgId: string; onClose: () => void }) {
     const client = useQueryClient();
+    const confirm = useConfirm();
     const people = usePeople(orgId);
     const members = useProjectMembers(project.id);
     const invite = useInviteMembers(orgId);
@@ -26,6 +28,7 @@ export function ProjectMembersModal({ project, orgId, onClose }: { project: Proj
     const [role, setRole] = useState<ProjectRole>('member');
     const [emails, setEmails] = useState('');
     const [inviteRole, setInviteRole] = useState<OrgRole>('member');
+    const [inviteProjectRole, setInviteProjectRole] = useState<ProjectRole>('member');
 
     const inviteList = emails
         .split(/[\s,;]+/)
@@ -45,7 +48,7 @@ export function ProjectMembersModal({ project, orgId, onClose }: { project: Proj
             title="Project members"
             description={`${project.members.length} ${project.members.length === 1 ? 'person works on' : 'people work on'} “${project.name}”`}
             onClose={onClose}
-            width="max-w-xl"
+            width="max-w-2xl"
             footer={
                 <>
                     <Button variant="ghost" onClick={onClose}>
@@ -58,10 +61,10 @@ export function ProjectMembersModal({ project, orgId, onClose }: { project: Proj
             }
         >
             <div className="space-y-4">
-                <ul className="space-y-1">
+                <ul className="card divide-y divide-line overflow-hidden">
                     {people.isPending ? <Spinner label="Loading people…" /> : null}
                     {project.members.map((member) => (
-                        <li key={member.id} className="flex items-center gap-2 rounded-lg px-1.5 py-1.5">
+                        <li key={member.id} className="flex items-center gap-2 px-3 py-2">
                             <Avatar user={member} size="sm" />
                             <span className="min-w-0 flex-1 truncate text-sm text-ink">
                                 {fullName(member)}
@@ -70,6 +73,8 @@ export function ProjectMembersModal({ project, orgId, onClose }: { project: Proj
                                         <Crown className="h-3.5 w-3.5" />
                                         lead
                                     </span>
+                                ) : member.role === 'viewer' ? (
+                                    <span className="ml-1.5 text-xs text-ink-faint">viewer</span>
                                 ) : null}
                             </span>
                             <button
@@ -77,7 +82,19 @@ export function ProjectMembersModal({ project, orgId, onClose }: { project: Proj
                                 aria-label={`Remove ${fullName(member)}`}
                                 className="rounded-md p-1 text-ink-faint transition hover:bg-red-50 hover:text-danger"
                                 disabled={members.remove.isPending}
-                                onClick={() => members.remove.mutate(member.id)}
+                                onClick={async () => {
+                                    if (
+                                        await confirm({
+                                            title: 'Remove project member',
+                                            description: `Remove ${fullName(member)} from this project?`,
+                                            confirmLabel: 'Remove',
+                                            tone: 'danger',
+                                            icon: <Trash2 className="h-5 w-5" />,
+                                        })
+                                    ) {
+                                        members.remove.mutate(member.id);
+                                    }
+                                }}
                             >
                                 <X className="h-4 w-4" />
                             </button>
@@ -88,9 +105,10 @@ export function ProjectMembersModal({ project, orgId, onClose }: { project: Proj
 
                 <div className="space-y-2 border-t border-line pt-3">
                     <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-xs font-semibold uppercase text-ink-faint">Add from workspace</h3>
-                        <Select value={role} aria-label="Role for new members" className="w-36" onChange={(event) => setRole(event.target.value as ProjectRole)}>
+                        <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase text-ink-faint"><UserPlus className="h-3.5 w-3.5" /> Add from workspace</h3>
+                                                    <Select value={role} aria-label="Role for new members" className="w-36" onChange={(event) => setRole(event.target.value as ProjectRole)}>
                             <option value="member">Member</option>
+                            <option value="viewer">Viewer (read-only)</option>
                             <option value="lead">Lead</option>
                         </Select>
                     </div>
@@ -104,19 +122,31 @@ export function ProjectMembersModal({ project, orgId, onClose }: { project: Proj
                 </div>
 
                 <div className="space-y-3 border-t border-line pt-3">
-                    <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-xs font-semibold uppercase text-ink-faint">Invite by email</h3>
-                        <Select
-                            value={inviteRole}
-                            aria-label="Workspace role for invitees"
-                            className="w-36"
-                            onChange={(event) => setInviteRole(event.target.value as OrgRole)}
-                        >
-                            <option value="member">Member</option>
-                            <option value="manager">Manager</option>
-                            <option value="admin">Admin</option>
-                        </Select>
-                    </div>
+                                                <div className="flex items-center justify-between gap-2">
+                                <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase text-ink-faint"><Mail className="h-3.5 w-3.5" /> Invite by email</h3>
+                                <div className="flex items-center gap-2">
+                                    <Select
+                                        value={inviteRole}
+                                        aria-label="Workspace role for invitees"
+                                        className="w-36"
+                                        onChange={(event) => setInviteRole(event.target.value as OrgRole)}
+                                    >
+                                        <option value="member">Member</option>
+                                        <option value="manager">Manager</option>
+                                        <option value="admin">Admin</option>
+                                    </Select>
+                                    <Select
+                                        value={inviteProjectRole}
+                                        aria-label="Project role for invitees"
+                                        className="w-36"
+                                        onChange={(event) => setInviteProjectRole(event.target.value as ProjectRole)}
+                                    >
+                                        <option value="member">Project member</option>
+                                        <option value="viewer">Project viewer</option>
+                                        <option value="lead">Project lead</option>
+                                    </Select>
+                                </div>
+                            </div>
                     <Field label="Email addresses" hint="They get an invitation email; on accepting they land straight in this project.">
                         <textarea
                             className="field min-h-20 font-mono text-sm"
@@ -137,7 +167,7 @@ export function ProjectMembersModal({ project, orgId, onClose }: { project: Proj
                             disabled={inviteList.length === 0}
                             onClick={() =>
                                 invite.mutate(
-                                    { emails: inviteList, role: inviteRole, projectIds: [project.id] },
+                                    { emails: inviteList, role: inviteRole, projectIds: [project.id], projectRole: inviteProjectRole },
                                     {
                                         onSuccess: () => {
                                             setEmails('');

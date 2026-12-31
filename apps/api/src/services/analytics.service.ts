@@ -7,6 +7,7 @@ import { visibleProjectIds } from './task.service.js';
 import { loadProjectAccess } from './access.js';
 import type { AuthUser } from '../types/express.js';
 import type { AnalyticsQuery } from '../domain/schemas.js';
+import { env } from '../config/env.js';
 
 /**
  * Reporting.
@@ -53,7 +54,22 @@ async function resolveScope(
     return { projectIds: 'all', access };
 }
 
+const ANALYTICS_CACHE_TTL_MS = 15_000;
+const analyticsCache = new Map<string, { expires: number; value: unknown }>();
+
+function analyticsCacheKey(user: AuthUser, orgId: string, query: AnalyticsQuery): string {
+    return JSON.stringify({ userId: user.id, orgId, query });
+}
+
 export async function overview(user: AuthUser, orgId: string, query: AnalyticsQuery) {
+    const key = analyticsCacheKey(user, orgId, query);
+    if (!env.isTest) {
+        const cached = analyticsCache.get(key);
+        if (cached && cached.expires > Date.now()) {
+            return cached.value as any;
+        }
+    }
+
     const now = new Date();
     const to = query.to ?? now;
     const from = query.from ?? daysAgoStart(30, to);
@@ -123,6 +139,16 @@ export async function overview(user: AuthUser, orgId: string, query: AnalyticsQu
     };
     for (const t of created) touch(t.createdAt).created += 1;
     for (const t of completed) touch(t.completedAt as Date).completed += 1;
+    // Keep the time axis continuous: emit a zero bucket for every day/week in the window,
+    // even when nothing was created or completed, so charts do not collapse gaps.
+    const cursor = new Date(from);
+    cursor.setUTCHours(0, 0, 0, 0);
+    const end = new Date(to);
+    end.setUTCHours(0, 0, 0, 0);
+    while (cursor.getTime() <= end.getTime()) {
+        touch(cursor);
+        cursor.setUTCDate(cursor.getUTCDate() + 1);
+    }
     const throughput = [...buckets.values()].sort((a, b) => (a.bucket < b.bucket ? -1 : 1));
 
     // Workload per person, restricted to people visible in this scope. Also carries each
@@ -207,7 +233,7 @@ export async function overview(user: AuthUser, orgId: string, query: AnalyticsQu
         }))
         .sort((a, b) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'));
 
-    return {
+    const result = {
         window: { from: from.toISOString(), to: to.toISOString(), granularity: query.granularity },
         totals: {
             tasks: rows.length,
@@ -231,6 +257,10 @@ export async function overview(user: AuthUser, orgId: string, query: AnalyticsQu
         projects: perProject,
         milestones,
     };
+    if (!env.isTest) {
+        analyticsCache.set(key, { expires: Date.now() + ANALYTICS_CACHE_TTL_MS, value: result });
+    }
+    return result;
 }
 
 function healthFor(input: { total: number; completed: number; overdue: number }): 'on_track' | 'at_risk' | 'off_track' | 'empty' {

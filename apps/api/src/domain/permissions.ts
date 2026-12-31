@@ -44,8 +44,9 @@ export const can = {
     manageOrganization(a: Access) {
         return isAdmin(a);
     },
+    /** Any organization member may view the directory; management stays admin-only. */
     viewOrganizationMembers(a: Access) {
-        return managerPlus(a) || isAdmin(a);
+        return true;
     },
 
     /** A private project is only visible to its members; everyone else sees org-wide ones. */
@@ -73,11 +74,15 @@ export const can = {
 
     createTask(a: Access) {
         if (a.projectStatus === 'archived') return false;
+        // A viewer is read-only: they can see the board but never add to it.
+        if (a.projectRole === 'viewer') return false;
         return can.viewProject(a);
     },
 
     editTask(a: Access) {
         if (a.projectStatus === 'archived') return false;
+        // Viewers never write, even to a task they are assigned.
+        if (a.projectRole === 'viewer') return false;
         return managerPlus(a) || isLead(a) || a.projectRole !== null || a.isTaskAssignee === true;
     },
 
@@ -87,10 +92,12 @@ export const can = {
 
     /** Only people who can see a project may be assigned work inside it. */
     assignWithinProject(a: Access) {
+        if (a.projectRole === 'viewer') return false;
         return can.viewProject(a);
     },
 
     comment(a: Access) {
+        if (a.projectRole === 'viewer') return false;
         return can.viewProject(a) && a.projectStatus !== 'archived';
     },
 

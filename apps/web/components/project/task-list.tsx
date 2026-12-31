@@ -90,8 +90,26 @@ export function TaskList({
         return out;
     }, [board]);
 
+    const hasAny = groups.some((group) => group.tasks.length > 0);
+
     return (
         <div className="space-y-4">
+            {hasAny ? (
+                <div className="sticky top-0 z-10 grid items-center gap-x-2 border-b border-line bg-surface px-2 py-2 text-[11px] font-semibold uppercase tracking-wide text-ink-faint" style={{ gridTemplateColumns: gridTemplate(columns) }}>
+                    <span />
+                    <span />
+                    <span />
+                    <span className="text-right">#</span>
+                    <span>Task</span>
+                    <span>Priority</span>
+                    <span>Due</span>
+                    <span>Activity</span>
+                    <span>Assignees</span>
+                    {columns.map((field) => (
+                        <span key={field.id} className="truncate text-right">{field.name}</span>
+                    ))}
+                </div>
+            ) : null}
             {groups.map((group) => (
                 <SectionGroup
                     key={group.key}
@@ -218,7 +236,7 @@ function SectionGroup({
                         {roots.length === 0 ? (
                             <p className="px-3 py-2 text-xs italic text-ink-faint">No tasks in this column.</p>
                         ) : (
-                            <ul>
+                            <ul className="divide-y divide-line/60">
                                 {roots.map((node) => (
                                     <TaskTreeNode
                                         key={node.task.id}
@@ -307,6 +325,7 @@ function TaskTreeNode({
                 checked={selectedIds?.has(node.task.id) ?? false}
                 onToggleSelect={onToggleSelect}
                 columns={columns}
+                depth={depth}
             />
 
             {hasChildren && expanded ? (
@@ -338,8 +357,7 @@ function containsTaskId(node: TreeNode, taskId: string | null): boolean {
 }
 
 /**
- * One row: single line, meta pushed to the right, priority carried by the left border.
- * The chevron slot is always reserved so columns of rows line up whether or not they have kids.
+ * One row: a compact table row with aligned columns. Priority is carried by the left border.
  */
 function TaskRow({
     task,
@@ -354,6 +372,7 @@ function TaskRow({
     checked = false,
     onToggleSelect,
     columns = [],
+    depth = 0,
 }: {
     task: TaskCardDto;
     canEdit: boolean;
@@ -363,12 +382,11 @@ function TaskRow({
     childCount?: number;
     expanded?: boolean;
     onToggleExpand?: () => void;
-    /** Bulk mode: the row carries a checkbox and its title toggles selection. */
     selectable?: boolean;
     checked?: boolean;
     onToggleSelect?: (taskId: string) => void;
-    /** Custom fields drawn as columns at the right of the row. */
     columns?: CustomFieldDto[];
+    depth?: number;
 }) {
     const update = useUpdateTask();
     const tone = dueTone(task.dueDate, task.status, task.isOverdue);
@@ -385,26 +403,25 @@ function TaskRow({
         <div
             ref={rowRef}
             aria-current={selected ? 'true' : undefined}
+            style={{ gridTemplateColumns: gridTemplate(columns), marginLeft: depth * 16 }}
             className={clsx(
-                'group flex items-center gap-2 border-l-2 py-2 pr-3 transition',
-                // Nested rows drop the priority border — the tree rail is already their accent.
+                'group grid items-center gap-x-2 border-l-2 py-2 pr-3 transition',
                 selected ? 'border-l-brand-500 bg-brand-50' : checked ? 'border-l-brand-400 bg-brand-50/60' : hasChildren || task.priority !== 'none' ? clsx(PRIORITY_BORDER[task.priority], 'hover:bg-canvas') : 'border-l-transparent hover:bg-canvas',
                 'pl-1',
             )}
         >
-            {/* Chevron slot — always rendered for alignment, only interactive when there are kids. */}
             {hasChildren ? (
                 <button
                     type="button"
                     aria-label={expanded ? `Collapse ${childCount} subtask${childCount === 1 ? '' : 's'}` : `Expand ${childCount} subtask${childCount === 1 ? '' : 's'}`}
                     aria-expanded={expanded}
                     onClick={onToggleExpand}
-                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-ink-faint transition hover:bg-subtle hover:text-ink"
+                    className="flex h-5 w-5 items-center justify-center rounded text-ink-faint transition hover:bg-subtle hover:text-ink"
                 >
                     {expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
                 </button>
             ) : (
-                <span className="h-5 w-5 shrink-0" aria-hidden />
+                <span className="h-5 w-5" aria-hidden />
             )}
 
             <button
@@ -412,7 +429,7 @@ function TaskRow({
                 disabled={!canEdit}
                 aria-label={done ? 'Reopen task' : 'Mark task done'}
                 className={clsx(
-                    'flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full border text-[10px] transition',
+                    'flex h-[18px] w-[18px] items-center justify-center rounded-full border text-[10px] transition',
                     done ? 'border-state-done bg-state-done text-white' : 'border-line text-transparent hover:border-brand-400 hover:text-brand-400',
                 )}
                 onClick={() => update.mutate({ taskId: task.id, patch: { status: done ? 'in_progress' : 'done' } })}
@@ -420,51 +437,59 @@ function TaskRow({
                 ✓
             </button>
 
-            {/* Checkbox slot — reserved even when not selectable, so rows line up across views. */}
             {selectable ? (
                 <input
                     type="checkbox"
-                    className="checkbox shrink-0"
+                    className="checkbox"
                     checked={checked}
                     onChange={() => onToggleSelect?.(task.id)}
                     aria-label={`Select ${task.title}`}
                     tabIndex={-1}
                 />
             ) : (
-                <span className="w-[16px] shrink-0" aria-hidden />
+                <span className="w-[16px]" aria-hidden />
             )}
 
             {task.number !== null ? (
-                // Same display-only ordinal the board card shows, so the same task answers to the
-                // same `#N` in both views. Not a link: renumbering on delete would break old URLs.
-                <span className="hidden w-12 shrink-0 truncate text-right text-xs tabular-nums text-ink-faint sm:inline" title="Position in this project (display only)">
+                <span className="truncate text-right text-xs tabular-nums text-ink-faint" title="Position in this project (display only)">
                     #{task.number}
                 </span>
-            ) : null}
+            ) : (
+                <span />
+            )}
 
-            <button type="button" className="min-w-0 flex-1 text-left" onClick={activate}>
+            <button type="button" className="min-w-0 text-left" onClick={activate}>
                 <p className={clsx('truncate', done ? 'text-ink-faint line-through' : task.parentTaskId ? 'text-ink-soft' : 'text-ink')}>
                     {task.isMilestone ? <Flag className="mr-1.5 inline h-3.5 w-3.5 text-brand-500" /> : null}
                     {task.title}
                 </p>
-            </button>
-
-            {/* Meta strip — icons only when non-zero, so a quiet task is one clean line. */}
-            <div className="flex shrink-0 items-center gap-2.5 text-xs text-ink-faint">
-                {task.priority !== 'none' ? (
-                    <span className={clsx('hidden sm:inline font-medium', PRIORITY_CLASS[task.priority])}>{PRIORITY_LABEL[task.priority]}</span>
-                ) : null}
                 {task.labels.length > 0 ? (
-                    <span className="hidden md:flex items-center gap-1">
-                        {task.labels.slice(0, 2).map((label) => (
+                    <span className="mt-0.5 flex flex-wrap items-center gap-1">
+                        {task.labels.slice(0, 3).map((label) => (
                             <span key={label.id} className="rounded-full px-1.5 py-0.5 text-[10px] font-medium" style={{ backgroundColor: `${label.color}1a`, color: label.color }}>
                                 {label.name}
                             </span>
                         ))}
-                        {task.labels.length > 2 ? <span className="text-ink-faint">+{task.labels.length - 2}</span> : null}
+                        {task.labels.length > 3 ? <span className="text-[10px] text-ink-faint">+{task.labels.length - 3}</span> : null}
                     </span>
                 ) : null}
-                {task.subtaskCount > 0 && !expanded ? (
+            </button>
+
+            <span className={clsx('text-xs font-medium', task.priority !== 'none' ? PRIORITY_CLASS[task.priority] : 'text-ink-faint')}>
+                {task.priority !== 'none' ? PRIORITY_LABEL[task.priority] : '—'}
+            </span>
+
+            {task.dueDate ? (
+                <span className={clsx('inline-flex items-center gap-1 text-xs tabular-nums', DUE_CLASS[tone])}>
+                    <CalendarDays className="h-3.5 w-3.5" />
+                    {dueLabel(task.dueDate)}
+                </span>
+            ) : (
+                <span className="text-xs text-ink-faint">—</span>
+            )}
+
+            <span className="flex items-center gap-2 text-xs text-ink-faint">
+                {task.subtaskCount > 0 ? (
                     <button
                         type="button"
                         onClick={onToggleExpand}
@@ -487,29 +512,24 @@ function TaskRow({
                         {task.attachments.length}
                     </span>
                 ) : null}
-                {task.dueDate ? (
-                    <span className={clsx('inline-flex items-center gap-1 tabular-nums', DUE_CLASS[tone])}>
-                        <CalendarDays className="h-3.5 w-3.5" />
-                        {dueLabel(task.dueDate)}
-                    </span>
-                ) : null}
-                {/* Field columns, each naming itself: a row this dense has no header line to put a
-                    title in, and an unlabelled value is a riddle rather than a column. */}
-                {columns.map((field) => {
-                    const text = fieldValueOf(task, field);
-                    return (
-                        <span
-                            key={field.id}
-                            className="hidden w-32 shrink-0 truncate text-right text-xs lg:inline"
-                            title={`${field.name}: ${text || 'not set'}`}
-                        >
-                            <span className="text-ink-faint">{field.name}: </span>
-                            <span className={text ? 'text-ink-soft' : 'italic text-ink-faint'}>{text || '—'}</span>
-                        </span>
-                    );
-                })}
+            </span>
+
+            <span className="justify-self-end">
                 <AvatarStack users={task.assignees} max={2} />
-            </div>
+            </span>
+
+            {columns.map((field) => {
+                const text = fieldValueOf(task, field);
+                return (
+                    <span key={field.id} className="truncate text-right text-xs" title={`${field.name}: ${text || 'not set'}`}>
+                        <span className={text ? 'text-ink-soft' : 'italic text-ink-faint'}>{text || '—'}</span>
+                    </span>
+                );
+            })}
         </div>
     );
+}
+
+function gridTemplate(columns: CustomFieldDto[]): string {
+    return `20px 18px 16px 44px minmax(0,1fr) 72px 88px 80px 64px ${columns.map(() => '112px').join(' ')}`.trim();
 }

@@ -79,7 +79,7 @@ export function ProjectInsights({ orgId, projectId }: { orgId: string; projectId
     const totals = overview.data.totals;
 
     return (
-        <div className="mx-auto max-w-6xl space-y-6 px-4 py-5">
+        <div className="w-full space-y-6 px-4 py-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-semibold text-ink">Project insights</h2>
                 <Select

@@ -12,7 +12,7 @@ import clsx from 'clsx';
  * place, which is what makes a new page feel familiar instead of newly designed.
  */
 
-export function Page({ children, className, wide = false }: { children: ReactNode; className?: string; wide?: boolean }) {
+export function Page({ children, className, wide = true }: { children: ReactNode; className?: string; wide?: boolean }) {
     return <div className={clsx('mx-auto w-full px-4 py-4 sm:px-5', wide ? 'max-w-none' : 'max-w-6xl', className)}>{children}</div>;
 }
 

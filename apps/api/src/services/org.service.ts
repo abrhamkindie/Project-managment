@@ -105,7 +105,7 @@ export async function inviteMembers(user: AuthUser, orgId: string, input: Invite
                 continue;
             }
             await prisma.organizationMember.create({ data: { orgId, userId: existingMember.id, role: input.role } });
-            await ensureMemberships(input.teamIds ?? [], input.projectIds ?? [], existingMember.id);
+            await ensureMemberships(input.teamIds ?? [], input.projectIds ?? [], existingMember.id, input.projectRole);
             await notify({
                 orgId,
                 userIds: [existingMember.id],
@@ -157,6 +157,7 @@ export async function inviteMembers(user: AuthUser, orgId: string, input: Invite
                 // on acceptance, not just in the workspace.
                 teamIds: JSON.stringify(input.teamIds ?? []),
                 projectIds: JSON.stringify(input.projectIds ?? []),
+                projectRole: input.projectRole,
             },
         });
         await recordActivity({ orgId, actorId: user.id, type: 'member.invited', meta: { email, role: input.role } });
@@ -223,7 +224,7 @@ export async function acceptInvitation(user: AuthUser, token: string) {
             return [];
         }
     };
-    await ensureMemberships(parseIds(invitation.teamIds), parseIds(invitation.projectIds), user.id);
+    await ensureMemberships(parseIds(invitation.teamIds), parseIds(invitation.projectIds), user.id, invitation.projectRole ?? 'member');
 
     await recordActivity({
         orgId: invitation.orgId,
@@ -249,16 +250,42 @@ export async function updateMemberRole(actor: AuthUser, orgId: string, userId: s
     return { userId, role };
 }
 
-/** Deactivating keeps history intact but blocks sign-in and assignment. */
-export async function setMemberActive(actor: AuthUser, orgId: string, userId: string, isActive: boolean) {
+/** Fully remove a member: deactivate the account and drop their membership. */
+export async function removeMember(actor: AuthUser, orgId: string, userId: string) {
     const access = await orgAccess(actor, orgId);
     if (!can.manageOrganization(access)) throw new Forbidden('Only an organization admin can remove members');
     const org = await prisma.organization.findUniqueOrThrow({ where: { id: orgId } });
     if (org.ownerId === userId) throw new Conflict('The organization owner cannot be removed');
 
     await prisma.$transaction([
+        prisma.user.update({ where: { id: userId }, data: { isActive: false } }),
+        prisma.organizationMember.deleteMany({ where: { orgId, userId } }),
+        prisma.taskAssignee.deleteMany({ where: { userId, task: { project: { orgId } } } }),
+    ]);
+    await recordActivity({
+        orgId,
+        actorId: actor.id,
+        type: 'member.role_changed',
+        meta: { userId, removed: true },
+    });
+    emitToOrg(orgId, 'members:changed', { orgId });
+    return { userId, isActive: false };
+}
+
+/** Toggle a member's active status while keeping their membership in place. */
+export async function setMemberActive(actor: AuthUser, orgId: string, userId: string, isActive: boolean) {
+    const access = await orgAccess(actor, orgId);
+    if (!can.manageOrganization(access)) throw new Forbidden('Only an organization admin can change member status');
+    const org = await prisma.organization.findUniqueOrThrow({ where: { id: orgId } });
+    if (org.ownerId === userId) throw new Conflict('The organization owner cannot be deactivated');
+
+    const membership = await prisma.organizationMember.findUnique({ where: { orgId_userId: { orgId, userId } } });
+    if (!membership && isActive) {
+        await prisma.organizationMember.create({ data: { orgId, userId, role: 'member' } });
+    }
+
+    await prisma.$transaction([
         prisma.user.update({ where: { id: userId }, data: { isActive } }),
-        ...(isActive ? [] : [prisma.organizationMember.deleteMany({ where: { orgId, userId } })]),
         ...(isActive ? [] : [prisma.taskAssignee.deleteMany({ where: { userId, task: { project: { orgId } } } })]),
     ]);
     await recordActivity({
@@ -341,7 +368,7 @@ export async function deleteLabel(actor: AuthUser, orgId: string, labelId: strin
 }
 
 /** Idempotent team/project membership adds (SQLite has no `skipDuplicates`). */
-async function ensureMemberships(teamIds: string[], projectIds: string[], userId: string): Promise<void> {
+async function ensureMemberships(teamIds: string[], projectIds: string[], userId: string, projectRole: string = 'member'): Promise<void> {
     for (const teamId of new Set(teamIds)) {
         await prisma.teamMember.upsert({
             where: { teamId_userId: { teamId, userId } },
@@ -352,7 +379,7 @@ async function ensureMemberships(teamIds: string[], projectIds: string[], userId
     for (const projectId of new Set(projectIds)) {
         await prisma.projectMember.upsert({
             where: { projectId_userId: { projectId, userId } },
-            create: { projectId, userId },
+            create: { projectId, userId, role: projectRole },
             update: {},
         });
     }

@@ -17,7 +17,7 @@ export const myTasksPath = (slug: string) => workspacePath(slug, 'my-tasks');
 export const calendarPath = (slug: string) => workspacePath(slug, 'calendar');
 export const inboxPath = (slug: string) => workspacePath(slug, 'inbox');
 export const membersPath = (slug: string) => workspacePath(slug, 'members');
-export const settingsPath = () => '/settings';
+export const settingsPath = (slug?: string) => (slug ? `/w/${slug}/settings` : '/settings');
 
 /** Where to land after sign-in: the first membership, which sign-up creates for everybody. */
 export function homeFor(session: Pick<Session, 'organizations'>): string {

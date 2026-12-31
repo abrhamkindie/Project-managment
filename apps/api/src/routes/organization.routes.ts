@@ -15,6 +15,7 @@ import {
     createSavedFilterSchema,
     createTeamSchema,
     inviteSchema,
+    memberActiveSchema,
     memberRoleSchema,
     teamMembersSchema,
     updateOrganizationSchema,
@@ -25,6 +26,7 @@ import {
     type CreateSavedFilterInput,
     type CreateTeamInput,
     type InviteInput,
+    type MemberActiveInput,
     type MemberRoleInput,
     type TeamMembersInput,
     type UpdateOrganizationInput,
@@ -114,7 +116,11 @@ organizationRouter.patch('/:orgId/members/:userId', requireOrgRole('admin'), val
 }));
 
 organizationRouter.delete('/:orgId/members/:userId', requireOrgRole('admin'), asyncHandler(async (req, res) => {
-    res.json(await org.setMemberActive(currentUser(req), req.params.orgId, req.params.userId, false));
+    res.json(await org.removeMember(currentUser(req), req.params.orgId, req.params.userId));
+}));
+
+organizationRouter.patch('/:orgId/members/:userId/active', requireOrgRole('admin'), validate(memberActiveSchema), asyncHandler(async (req, res) => {
+    res.json(await org.setMemberActive(currentUser(req), req.params.orgId, req.params.userId, input<MemberActiveInput>(req).isActive));
 }));
 
 // -------------------------------------------------------------------------- teams

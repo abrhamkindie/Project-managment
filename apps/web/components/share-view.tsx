@@ -24,7 +24,7 @@ export function ShareView({ snapshot }: { snapshot: ShareSnapshot }) {
     return (
         <main className="min-h-screen bg-canvas">
             <header className="border-b border-line bg-surface">
-                <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-5 py-4">
+                <div className="mx-auto flex w-full flex-wrap items-center gap-3 px-5 py-4">
                     <Link href="/" className="flex items-center gap-2 text-sm font-semibold tracking-tight text-ink">
                         <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-600 text-xs font-bold text-white" aria-hidden>
                             Z
@@ -43,7 +43,7 @@ export function ShareView({ snapshot }: { snapshot: ShareSnapshot }) {
                 </div>
             </header>
 
-            <div className="mx-auto max-w-6xl px-5 py-8">
+            <div className="mx-auto w-full px-5 py-8">
                 <h1 className="text-2xl font-semibold tracking-tight text-ink text-balance">{title}</h1>
                 {snapshot.kind === 'project' && snapshot.project.description ? (
                     <p className="mt-2 max-w-2xl text-sm text-ink-muted">{snapshot.project.description}</p>

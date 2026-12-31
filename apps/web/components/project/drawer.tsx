@@ -76,6 +76,7 @@ import {
 } from "../ui";
 import { UserPicker } from "../user-picker";
 import { DependenciesBlock } from "./dependencies-block";
+import { useConfirm } from "../confirm";
 import { CustomFieldsBlock } from "./custom-fields-block";
 import { Discussion } from "./discussion";
 import { RecurrenceRow } from "./recurrence-row";
@@ -129,12 +130,12 @@ export function TaskDrawer({
   return (
     <>
       <div
-        className="fixed inset-0 z-30 bg-black/20"
+        className="fixed inset-0 z-30 bg-black/10 backdrop-blur-[2px]"
         onClick={onClose}
         aria-hidden
       />
       <aside
-        className="animate-drawer fixed right-0 top-0 z-40 flex h-full w-full max-w-full flex-col border-l border-line bg-surface shadow-2xl md:w-[640px]"
+        className="animate-drawer fixed right-0 top-0 z-40 flex h-full w-full max-w-full flex-col border-l border-line/60 bg-elevated shadow-pop md:w-[780px]"
         aria-label="Task details"
       >
         {detail.isLoading ? (
@@ -428,195 +429,216 @@ function PropertyList({
   const cycles = useCycles(task.projectId);
 
   return (
-    <div className="mb-5 space-y-1">
-      <PropertyRow icon={<CheckCircle2 className="h-4 w-4" />} label="Status">
-        <InlineSelect
-          value={task.status}
-          disabled={!canEdit}
-          ariaLabel="Status"
-          onChange={(value) =>
-            update.mutate({
-              taskId: task.id,
-              patch: { status: value as TaskDetailDto["status"] },
-            })
-          }
-          options={STATUS_ORDER.map((s) => ({
-            value: s,
-            label: STATUS_LABEL[s],
-          }))}
-          leading={
-            <span
-              className={clsx("status-dot", STATUS_TOKEN[task.status])}
-              aria-hidden
+    <div className="mb-5 space-y-4">
+      <section>
+        <h3 className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-faint">Status</h3>
+        <div className="space-y-0.5">
+          <PropertyRow icon={<CheckCircle2 className="h-4 w-4" />} label="Status">
+            <InlineSelect
+              value={task.status}
+              disabled={!canEdit}
+              ariaLabel="Status"
+              onChange={(value) =>
+                update.mutate({
+                  taskId: task.id,
+                  patch: { status: value as TaskDetailDto["status"] },
+                })
+              }
+              options={STATUS_ORDER.map((s) => ({
+                value: s,
+                label: STATUS_LABEL[s],
+              }))}
+              leading={
+                <span
+                  className={clsx("status-dot", STATUS_TOKEN[task.status])}
+                  aria-hidden
+                />
+              }
             />
-          }
-        />
-      </PropertyRow>
+          </PropertyRow>
 
-      <PropertyRow icon={<Flag className="h-4 w-4" />} label="Priority">
-        <InlineSelect
-          value={task.priority}
-          disabled={!canEdit}
-          ariaLabel="Priority"
-          onChange={(value) =>
-            update.mutate({
-              taskId: task.id,
-              patch: { priority: value as TaskPriority },
-            })
-          }
-          options={(Object.keys(PRIORITY_LABEL) as TaskPriority[]).map((p) => ({
-            value: p,
-            label: PRIORITY_LABEL[p],
-          }))}
-          valueClassName={clsx("font-medium", PRIORITY_CLASS[task.priority])}
-        />
-      </PropertyRow>
+          <PropertyRow icon={<Flag className="h-4 w-4" />} label="Priority">
+            <InlineSelect
+              value={task.priority}
+              disabled={!canEdit}
+              ariaLabel="Priority"
+              onChange={(value) =>
+                update.mutate({
+                  taskId: task.id,
+                  patch: { priority: value as TaskPriority },
+                })
+              }
+              options={(Object.keys(PRIORITY_LABEL) as TaskPriority[]).map((p) => ({
+                value: p,
+                label: PRIORITY_LABEL[p],
+              }))}
+              valueClassName={clsx("font-medium", PRIORITY_CLASS[task.priority])}
+            />
+          </PropertyRow>
 
-      <PropertyRow icon={<Calendar className="h-4 w-4" />} label="Due date">
-        <InlineDate
-          value={toDateInput(task.dueDate)}
-          disabled={!canEdit}
-          ariaLabel="Due date"
-          displayValue={
-            task.dueDate ? dueLabel(task.dueDate) : "Set a due date"
-          }
-          displayClassName={clsx(task.dueDate && DUE_CLASS[tone])}
-          onChange={(value) =>
-            update.mutate({
-              taskId: task.id,
-              patch: { dueDate: fromDateInput(value) },
-            })
-          }
-        />
-      </PropertyRow>
+          <PropertyRow icon={<ListTree className="h-4 w-4" />} label="Type">
+            <InlineSelect
+              value={task.kind}
+              disabled={!canEdit}
+              ariaLabel="Task type"
+              onChange={(value) =>
+                update.mutate({ taskId: task.id, patch: { kind: value as TaskKind } })
+              }
+              options={[
+                { value: "task", label: "Task" },
+                { value: "epic", label: "Epic" },
+              ]}
+            />
+          </PropertyRow>
 
-      <PropertyRow icon={<Clock className="h-4 w-4" />} label="Start date">
-        <InlineDate
-          value={toDateInput(task.startDate)}
-          disabled={!canEdit}
-          ariaLabel="Start date"
-          displayValue={
-            task.startDate ? formatDate(task.startDate) : "Set a start date"
-          }
-          onChange={(value) =>
-            update.mutate({
-              taskId: task.id,
-              patch: { startDate: fromDateInput(value) },
-            })
-          }
-        />
-      </PropertyRow>
+          <PropertyRow icon={<Flag className="h-4 w-4" />} label="Milestone">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-ink-soft">
+              <input
+                type="checkbox"
+                className="checkbox"
+                checked={task.isMilestone}
+                disabled={!canEdit}
+                onChange={(event) =>
+                  update.mutate({
+                    taskId: task.id,
+                    patch: { isMilestone: event.target.checked },
+                  })
+                }
+              />
+              {task.isMilestone ? "Yes, this is a milestone" : "No"}
+            </label>
+          </PropertyRow>
+        </div>
+      </section>
+
+      <section>
+        <h3 className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-faint">Schedule</h3>
+        <div className="space-y-0.5">
+          <PropertyRow icon={<Calendar className="h-4 w-4" />} label="Due date">
+            <InlineDate
+              value={toDateInput(task.dueDate)}
+              disabled={!canEdit}
+              ariaLabel="Due date"
+              min={toDateInput(task.startDate)}
+              displayValue={
+                task.dueDate ? dueLabel(task.dueDate) : "Set a due date"
+              }
+              displayClassName={clsx(task.dueDate && DUE_CLASS[tone])}
+              onChange={(value) =>
+                update.mutate({
+                  taskId: task.id,
+                  patch: { dueDate: fromDateInput(value) },
+                })
+              }
+            />
+          </PropertyRow>
+
+          <PropertyRow icon={<Clock className="h-4 w-4" />} label="Start date">
+            <InlineDate
+              value={toDateInput(task.startDate)}
+              disabled={!canEdit}
+              ariaLabel="Start date"
+              max={toDateInput(task.dueDate)}
+              displayValue={
+                task.startDate ? formatDate(task.startDate) : "Set a start date"
+              }
+              onChange={(value) =>
+                update.mutate({
+                  taskId: task.id,
+                  patch: { startDate: fromDateInput(value) },
+                })
+              }
+            />
+          </PropertyRow>
+
+          <PropertyRow icon={<Clock className="h-4 w-4" />} label="Estimate">
+            <div className="inline-flex items-center gap-1.5">
+              <input
+                type="number"
+                min={0}
+                max={100000}
+                step={15}
+                value={task.estimateMins ?? ""}
+                disabled={!canEdit}
+                aria-label="Estimate in minutes"
+                placeholder="—"
+                onChange={(event) =>
+                  update.mutate({
+                    taskId: task.id,
+                    patch: {
+                      estimateMins: event.target.value
+                        ? Number(event.target.value)
+                        : null,
+                    },
+                  })
+                }
+                className="w-16 rounded border border-transparent bg-transparent px-1 py-0.5 text-sm hover:border-line focus:border-brand-500 focus:bg-canvas focus:outline-none"
+              />
+              <span className="text-xs text-ink-faint">minutes</span>
+            </div>
+          </PropertyRow>
+
+          {cycles.isSuccess && cycles.data && cycles.data.length > 0 ? (
+            <PropertyRow
+              icon={<Repeat className="h-4 w-4" />}
+              label="Cycle"
+              hint="Leave as Backlog to keep this task unscheduled"
+            >
+              <InlineSelect
+                value={task.cycleId ?? ""}
+                disabled={!canEdit}
+                ariaLabel="Cycle"
+                onChange={(value) =>
+                  update.mutate({
+                    taskId: task.id,
+                    patch: { cycleId: value ? value : null },
+                  })
+                }
+                options={[
+                  { value: "", label: "Backlog" },
+                  ...cycles.data.map((c) => ({
+                    value: c.id,
+                    label: `${c.name}${c.status === "active" ? " (active)" : ""}`,
+                  })),
+                ]}
+              />
+            </PropertyRow>
+          ) : null}
+        </div>
+      </section>
 
       {sections.length > 0 ? (
-        <PropertyRow
-          icon={<Archive className="h-4 w-4" />}
-          label="Column"
-          hint="Moving to a done column completes the task"
-        >
-          <InlineSelect
-            // An empty value means "the pool", which the API cannot move a card back into.
-            value={task.sectionId ?? sections[0]?.id ?? ""}
-            disabled={!canEdit}
-            ariaLabel="Column"
-            onChange={(value) =>
-              update.mutate({ taskId: task.id, patch: { sectionId: value } })
-            }
-            options={sections.map((s) => ({ value: s.id, label: s.name }))}
-          />
-        </PropertyRow>
+        <section>
+          <h3 className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-faint">Location</h3>
+          <div className="space-y-0.5">
+            <PropertyRow
+              icon={<Archive className="h-4 w-4" />}
+              label="Column"
+              hint="Moving to a done column completes the task"
+            >
+              <InlineSelect
+                value={task.sectionId ?? sections[0]?.id ?? ""}
+                disabled={!canEdit}
+                ariaLabel="Column"
+                onChange={(value) =>
+                  update.mutate({ taskId: task.id, patch: { sectionId: value } })
+                }
+                options={sections.map((s) => ({ value: s.id, label: s.name }))}
+              />
+            </PropertyRow>
+          </div>
+        </section>
       ) : null}
 
-      <PropertyRow icon={<Clock className="h-4 w-4" />} label="Estimate">
-        <div className="inline-flex items-center gap-1.5">
-          <input
-            type="number"
-            min={0}
-            max={100000}
-            step={15}
-            value={task.estimateMins ?? ""}
-            disabled={!canEdit}
-            aria-label="Estimate in minutes"
-            placeholder="—"
-            onChange={(event) =>
-              update.mutate({
-                taskId: task.id,
-                patch: {
-                  estimateMins: event.target.value
-                    ? Number(event.target.value)
-                    : null,
-                },
-              })
-            }
-            className="w-16 rounded border border-transparent bg-transparent px-1 py-0.5 text-sm hover:border-line focus:border-brand-500 focus:bg-canvas focus:outline-none"
-          />
-          <span className="text-xs text-ink-faint">minutes</span>
+      <section>
+        <h3 className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-faint">People</h3>
+        <div className="space-y-0.5">
+          <AssigneeRow task={task} orgId={orgId} canEdit={canEdit} />
+          <TagsRow task={task} orgId={orgId} canEdit={canEdit} />
         </div>
-      </PropertyRow>
-
-      <AssigneeRow task={task} orgId={orgId} canEdit={canEdit} />
-      <TagsRow task={task} orgId={orgId} canEdit={canEdit} />
+      </section>
 
       <RecurrenceRow task={task} canEdit={canEdit} />
-
-      <PropertyRow icon={<Flag className="h-4 w-4" />} label="Milestone">
-        <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-ink-soft">
-          <input
-            type="checkbox"
-            className="checkbox"
-            checked={task.isMilestone}
-            disabled={!canEdit}
-            onChange={(event) =>
-              update.mutate({
-                taskId: task.id,
-                patch: { isMilestone: event.target.checked },
-              })
-            }
-          />
-          {task.isMilestone ? "Yes, this is a milestone" : "No"}
-        </label>
-      </PropertyRow>
-
-      <PropertyRow icon={<ListTree className="h-4 w-4" />} label="Type">
-        <InlineSelect
-          value={task.kind}
-          disabled={!canEdit}
-          ariaLabel="Task type"
-          onChange={(value) =>
-            update.mutate({ taskId: task.id, patch: { kind: value as TaskKind } })
-          }
-          options={[
-            { value: "task", label: "Task" },
-            { value: "epic", label: "Epic" },
-          ]}
-        />
-      </PropertyRow>
-
-      {cycles.isSuccess && cycles.data && cycles.data.length > 0 ? (
-        <PropertyRow
-          icon={<Repeat className="h-4 w-4" />}
-          label="Cycle"
-          hint="Leave as Backlog to keep this task unscheduled"
-        >
-          <InlineSelect
-            value={task.cycleId ?? ""}
-            disabled={!canEdit}
-            ariaLabel="Cycle"
-            onChange={(value) =>
-              update.mutate({
-                taskId: task.id,
-                patch: { cycleId: value ? value : null },
-              })
-            }
-            options={[
-              { value: "", label: "Backlog" },
-              ...cycles.data.map((c) => ({
-                value: c.id,
-                label: `${c.name}${c.status === "active" ? " (active)" : ""}`,
-              })),
-            ]}
-          />
-        </PropertyRow>
-      ) : null}
     </div>
   );
 }
@@ -705,6 +727,8 @@ function InlineDate({
   displayClassName,
   disabled,
   ariaLabel,
+  min,
+  max,
 }: {
   value: string;
   onChange: (next: string) => void;
@@ -712,6 +736,8 @@ function InlineDate({
   displayClassName?: string;
   disabled?: boolean;
   ariaLabel: string;
+  min?: string;
+  max?: string;
 }) {
   return (
     <label
@@ -734,6 +760,8 @@ function InlineDate({
           type="date"
           aria-label={ariaLabel}
           value={value}
+          min={min}
+          max={max}
           onChange={(event) => onChange(event.target.value)}
           className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
         />
@@ -969,6 +997,7 @@ function AttachmentsBlock({
   canEdit: boolean;
 }) {
   const attachments = useAttachments(task.id);
+  const confirm = useConfirm();
   const fileInput = useRef<HTMLInputElement>(null);
   const list = task.attachments;
 
@@ -1023,7 +1052,19 @@ function AttachmentsBlock({
             key={a.id}
             attachment={a}
             canEdit={canEdit}
-            onRemove={() => attachments.remove.mutate(a.id)}
+            onRemove={async () => {
+              if (
+                await confirm({
+                  title: 'Delete attachment',
+                  description: `Delete ${a.filename}?`,
+                  confirmLabel: 'Delete',
+                  tone: 'danger',
+                  icon: <Trash2 className="h-5 w-5" />,
+                })
+              ) {
+                attachments.remove.mutate(a.id);
+              }
+            }}
           />
         ))}
         {canEdit ? (

@@ -83,7 +83,7 @@ export function useProjectMembers(projectId: string) {
     const toast = useToast();
     return {
         add: useMutation({
-            mutationFn: (body: { userIds: string[]; role?: 'lead' | 'member' }) => api.post<unknown>(`/projects/${projectId}/members`, body),
+            mutationFn: (body: { userIds: string[]; role?: 'lead' | 'member' | 'viewer' }) => api.post<unknown>(`/projects/${projectId}/members`, body),
             onSuccess: () => {
                 void client.invalidateQueries({ queryKey: keys.project(projectId) });
                 toast.success('Members added');

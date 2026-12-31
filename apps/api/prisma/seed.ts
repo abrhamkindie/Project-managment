@@ -19,6 +19,11 @@ const prisma = new PrismaClient();
 const DEMO_ORG_SLUG = 'acme';
 const DEMO_PASSWORD = 'Passw0rd!';
 
+// A real account promoted to org admin so its owner can see and edit the entire demo system,
+// including private projects. It is granted on every seed run, with or without --force, so adding
+// it never wipes existing data.
+const FULL_ACCESS_EMAIL = 'abrhamkindie805@gmail.com';
+
 // ---------------------------------------------------------------- random helpers
 
 function makeRng(seed: number) {
@@ -282,7 +287,10 @@ const STATUS_SECTION: Record<TaskStatus, string> = {
 async function main() {
     const existing = await prisma.organization.findUnique({ where: { slug: DEMO_ORG_SLUG } });
     if (existing && !process.argv.includes('--force')) {
-        console.log(`Demo org "${DEMO_ORG_SLUG}" already exists — run with --force to reseed.`);
+        // The org is already seeded; just make sure the full-access account exists and is an admin.
+        // This path never calls reset(), so existing tasks and edits are preserved.
+        await grantFullAccess(existing.id);
+        console.log(`Demo org "${DEMO_ORG_SLUG}" already exists — run with --force to wipe and reseed everything.`);
         return;
     }
     if (existing) {
@@ -643,6 +651,9 @@ async function main() {
 
     const parity = await seedFeatureParity({ orgId: org.id, userIds: [...users.values()], adminId, projectIds });
 
+    // Promote the personal account to org admin so it can reach every project and feature.
+    const fullAccess = await grantFullAccess(org.id);
+
     const summary = {
         organization: org.slug,
         users: USERS.length,
@@ -653,8 +664,62 @@ async function main() {
         notifications: notifications.length,
         ...parity,
         login: `${USERS[0].email} / ${DEMO_PASSWORD}`,
+        fullAccess: `${fullAccess.email} / ${DEMO_PASSWORD} (org admin)`,
     };
     console.log('Seeded ZORQEN demo data:', summary);
+}
+
+/**
+ * Ensure the full-access account exists and is an organization admin.
+ *
+ * An org admin short-circuits `viewProject`/`editProject` (managerPlus) and the project list query
+ * drops its visibility filter, so this single role grants read+write across every project, private
+ * ones included, plus organization reports — the whole system.
+ *
+ * It is also made a `lead` member of every project, so the account shows up in owner/lead fields and
+ * is selectable in assignee pickers — not just able to edit through the manager-plus override.
+ *
+ * Idempotent and safe to call on an already-seeded database: the user is created once, and the
+ * memberships are upserted. If the account already signs in another way (e.g. Google) and has no
+ * password, the demo password is backfilled so email+password login also works — a password the
+ * person already set is never overwritten.
+ */
+async function grantFullAccess(orgId: string) {
+    const passwordHash = await hashPassword(DEMO_PASSWORD);
+    let user = await prisma.user.findUnique({ where: { email: FULL_ACCESS_EMAIL } });
+    if (!user) {
+        user = await prisma.user.create({
+            data: {
+                email: FULL_ACCESS_EMAIL,
+                firstName: 'Abrham',
+                lastName: 'Kindie',
+                timezone: 'UTC',
+                passwordHash,
+                prefs: JSON.stringify({ emailOnAssign: true, emailOnComment: true, emailDigest: true }),
+            },
+        });
+    } else if (!user.passwordHash) {
+        // OAuth-only account: set the demo password so it can log in by email too.
+        user = await prisma.user.update({ where: { id: user.id }, data: { passwordHash } });
+    }
+    await prisma.organizationMember.upsert({
+        where: { orgId_userId: { orgId, userId: user.id } },
+        create: { orgId, userId: user.id, role: 'admin', createdAt: NOW },
+        update: { role: 'admin' },
+    });
+
+    // Lead on every project in the workspace, so owner/lead fields and assignee pickers list them.
+    const orgProjects = await prisma.project.findMany({ where: { orgId }, select: { id: true } });
+    for (const project of orgProjects) {
+        await prisma.projectMember.upsert({
+            where: { projectId_userId: { projectId: project.id, userId: user.id } },
+            create: { projectId: project.id, userId: user.id, role: 'lead', createdAt: NOW },
+            update: { role: 'lead' },
+        });
+    }
+
+    console.log(`Granted ${FULL_ACCESS_EMAIL} org-admin access to the demo workspace (${orgProjects.length} projects led).`);
+    return { email: FULL_ACCESS_EMAIL, userId: user.id };
 }
 
 /**

@@ -220,3 +220,10 @@ if (env.isProd && parsed.data.JWT_ACCESS_SECRET.startsWith("dev-only")) {
   );
   process.exit(1);
 }
+
+if (env.isProd && !parsed.data.COOKIE_SECURE) {
+  console.error(
+    "Refusing to start in production with COOKIE_SECURE disabled.",
+  );
+  process.exit(1);
+}

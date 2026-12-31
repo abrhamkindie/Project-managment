@@ -229,7 +229,7 @@ export async function changePassword(
 /** Shown once a reset lands, and never varied by account state. */
 const RESET_REQUESTED = {
   ok: true as const,
-  message: "If that address has an ZORQEN password, a reset link is on its way",
+  message: "If that address has a ZORQEN password, a reset link is on its way",
 };
 
 /** `a***@domain.com` — enough for a human to recognise the address, not a full reveal. */

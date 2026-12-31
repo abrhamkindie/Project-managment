@@ -1,6 +1,6 @@
-# Orbita Refactoring Summary
+# ZORQEN Refactoring Summary
 
-This document summarizes the refactoring improvements made to the Orbita project management platform.
+This document summarizes the refactoring improvements made to the ZORQEN project management platform.
 
 ## Completed Refactoring Items
 
@@ -120,7 +120,7 @@ This document summarizes the refactoring improvements made to the Orbita project
 **Changes**:
 
 - Created `REFACTORING_SUMMARY.md` documenting all changes.
-- Renamed project from "Atlas" to "Orbita" across all files including package.json, config, email templates, UI components, and documentation.
+- Project identity is "ZORQEN" across package.json, config, email templates, UI components, and documentation.
 - Added environment configuration notes
 
 ## Environment Configuration
@@ -160,36 +160,37 @@ All API responses now include an `X-Request-ID` header for tracing:
 }
 ```
 
+## Completed in this update
+
+The following items were previously listed as deferred but are now implemented:
+
+- **Task Service Split**: `task.service.ts` is now a barrel over `task.query.ts`, `task.mutation.ts`, `task.members.ts`, and `task.internal.ts`.
+- **Split Frontend Hooks**: Hook implementations live in domain modules under `apps/web/lib/hooks/`.
+- **OpenAPI/Swagger**: OpenAPI document and Swagger UI are served from `apps/api/src/openapi.ts`.
+- **Test Coverage and Integration Tests**: The API has an extensive Vitest suite under `apps/api/tests/`.
+
 ## Deferred Items
 
-The following items were identified but deferred due to complexity or time constraints:
+The following items remain open and need verification or implementation:
 
 ### Phase 2: Service Layer Refactoring
 
-- **Task Service Split**: Attempted but encountered circular import issues. The original `task.service.ts` remains intact.
 - **Repository Pattern**: Not implemented
 - **Dependency Injection**: Not implemented
 
 ### Phase 3: Frontend Optimization
 
-- **Split Frontend Hooks**: Not implemented
-- **React Server Components**: Not implemented
-- **Code Splitting**: Not implemented
-
-### Phase 4: API Documentation
-
-- **OpenAPI/Swagger**: Not implemented
+- **React Server Components**: Scope needs definition; some pages already use server components.
+- **Code Splitting**: Scope needs definition; Next.js provides route-level splitting.
 
 ### Phase 5: Advanced Performance
 
-- **Query Result Caching**: Not implemented
+- **Query Result Caching**: Basic in-memory TTL cache added for analytics overview results.
 - **N+1 Query Optimization**: Not implemented
 
-### Phase 6: Testing
+### Phase 6: Testing and Delivery
 
-- **Test Coverage**: Not implemented
-- **Integration Tests**: Not implemented
-- **CI/CD Pipeline**: Not implemented
+- **CI/CD Pipeline**: Not present in the repository; verify external setup.
 
 ## Next Steps
 
@@ -202,6 +203,5 @@ The following items were identified but deferred due to complexity or time const
 ## Notes
 
 - All changes maintain backward compatibility
-- The task service refactoring was attempted but rolled back due to import complexity
 - Pre-commit hooks will now enforce code quality standards
 - Redis is optional for development but recommended for production scaling

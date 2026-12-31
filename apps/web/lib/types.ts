@@ -7,7 +7,7 @@
  */
 
 export type OrgRole = 'admin' | 'manager' | 'member';
-export type ProjectRole = 'lead' | 'member';
+export type ProjectRole = 'lead' | 'member' | 'viewer';
 export type TaskStatus = 'todo' | 'in_progress' | 'in_review' | 'done' | 'canceled';
 export type TaskPriority = 'none' | 'low' | 'medium' | 'high' | 'urgent';
 export type ProjectVisibility = 'organization' | 'private';
@@ -142,6 +142,9 @@ export interface ProjectSummary {
     members: (LightUser & { role: ProjectRole; joinedAt: string | null })[];
     memberIds: string[];
     taskCount: number;
+    /** Progress data shipped with the list view (completed tasks and percent). */
+    completedTasks?: number;
+    progress?: number;
     /** Server-authoritative flags; `listProjects` includes them so the UI can gate actions. */
     canEdit?: boolean;
     canDelete?: boolean;
@@ -671,6 +674,7 @@ export interface InviteBody {
     role: OrgRole;
     teamIds?: string[];
     projectIds?: string[];
+    projectRole?: ProjectRole;
 }
 
 // ------------------------------------------------------- integrations & security (Phase 5)

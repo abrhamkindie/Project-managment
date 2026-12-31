@@ -1,15 +1,15 @@
 'use client';
 
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
 import clsx from 'clsx';
 
 /**
- * Toasts.
+ * Modal notifications.
  *
- * Mutations across the app report through one channel: a saved task should confirm itself the
- * same way a failed invite warns. Kept in a context so any client component can push one
- * without importing a store singleton (which would break server rendering).
+ * Mutations across the app report through one channel. Instead of a transient toast, each
+ * message is shown as a centered modal that must be acknowledged, so success and failure
+ * messages are never missed.
  */
 
 export interface Toast {
@@ -29,24 +29,19 @@ interface ToastApi {
 
 const ToastContext = createContext<ToastApi | null>(null);
 
-const TIMEOUT_MS = 4500;
-
 export function ToastProvider({ children }: { children: ReactNode }) {
-    const [toasts, setToasts] = useState<Toast[]>([]);
+    const [items, setItems] = useState<Toast[]>([]);
     const sequence = useRef(0);
 
-    const dismiss = useCallback((id: number) => setToasts((current) => current.filter((toast) => toast.id !== id)), []);
+    const push = useCallback((toast: Omit<Toast, 'id'>) => {
+        sequence.current += 1;
+        const id = sequence.current;
+        setItems((current) => [...current, { ...toast, id }]);
+    }, []);
 
-    const push = useCallback(
-        (toast: Omit<Toast, 'id'>) => {
-            sequence.current += 1;
-            const id = sequence.current;
-            setToasts((current) => [...current.slice(-4), { ...toast, id }]);
-            // Errors stay until dismissed: they usually need an action.
-            if (toast.tone !== 'error') setTimeout(() => dismiss(id), TIMEOUT_MS);
-        },
-        [dismiss],
-    );
+    const dismissCurrent = useCallback(() => {
+        setItems((current) => current.slice(1));
+    }, []);
 
     const api = useMemo<ToastApi>(
         () => ({
@@ -58,37 +53,79 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         [push],
     );
 
+    // Non-error messages close themselves after a short pause; errors wait for the user.
+    useEffect(() => {
+        if (items.length === 0) return;
+        const current = items[0];
+        if (current.tone === 'error') return;
+        const timer = window.setTimeout(() => {
+            setItems((currentItems) =>
+                currentItems.length > 0 && currentItems[0].id === current.id
+                    ? currentItems.slice(1)
+                    : currentItems,
+            );
+        }, 2800);
+        return () => window.clearTimeout(timer);
+    }, [items]);
+
+    const current = items[0];
+
     return (
         <ToastContext.Provider value={api}>
             {children}
-            <div className="pointer-events-none fixed bottom-4 right-4 z-[60] flex w-[min(92vw,380px)] flex-col gap-2" aria-live="polite">
-                {toasts.map((toast) => (
-                    <div
-                        key={toast.id}
-                        className={clsx(
-                            'pointer-events-auto card animate-drawer flex items-start gap-2 bg-surface px-3 py-2.5 text-sm',
-                            toast.tone === 'error' ? 'border-red-200' : toast.tone === 'success' ? 'border-green-200' : 'border-line',
-                        )}
-                    >
-                        {toast.tone === 'error' ? (
-                            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-danger" />
-                        ) : toast.tone === 'success' ? (
-                            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-state-done" />
-                        ) : (
-                            <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-500" />
-                        )}
-                        <span className="flex-1 text-ink-soft">{toast.message}</span>
-                        {toast.action ? (
-                            <button type="button" onClick={() => { toast.action?.onClick(); dismiss(toast.id); }} className="shrink-0 text-xs font-medium text-brand-600 hover:text-brand-700">
-                                {toast.action.label}
+            {current ? (
+                <div
+                    className="fixed inset-0 z-[60] flex items-center justify-center bg-backdrop/60 p-4 backdrop-blur-sm"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-live="polite"
+                >
+                    <div className="card w-[min(92vw,420px)] animate-fade-in space-y-4 bg-elevated p-5 shadow-pop">
+                        <div className="flex items-start gap-3">
+                            <span
+                                className={clsx(
+                                    'flex h-10 w-10 shrink-0 items-center justify-center rounded-full',
+                                    current.tone === 'error' ? 'bg-red-50 text-red-600' : current.tone === 'success' ? 'bg-green-50 text-green-700' : 'bg-brand-50 text-brand-600',
+                                )}
+                            >
+                                {current.tone === 'error' ? (
+                                    <AlertTriangle className="h-5 w-5" />
+                                ) : current.tone === 'success' ? (
+                                    <CheckCircle2 className="h-5 w-5" />
+                                ) : (
+                                    <Info className="h-5 w-5" />
+                                )}
+                            </span>
+                            <p className="flex-1 text-sm text-ink-soft">{current.message}</p>
+                            <button
+                                type="button"
+                                onClick={dismissCurrent}
+                                aria-label="Dismiss"
+                                className="shrink-0 text-ink-faint hover:text-ink"
+                            >
+                                <X className="h-4 w-4" />
                             </button>
-                        ) : null}
-                        <button type="button" onClick={() => dismiss(toast.id)} aria-label="Dismiss" className="shrink-0 text-ink-faint hover:text-ink">
-                            <X className="h-4 w-4" />
-                        </button>
+                        </div>
+                        <div className="flex justify-end gap-2">
+                            {current.action ? (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        current.action?.onClick();
+                                        dismissCurrent();
+                                    }}
+                                    className="btn btn-secondary btn-sm"
+                                >
+                                    {current.action.label}
+                                </button>
+                            ) : null}
+                            <button type="button" onClick={dismissCurrent} className="btn btn-primary btn-sm">
+                                OK
+                            </button>
+                        </div>
                     </div>
-                ))}
-            </div>
+                </div>
+            ) : null}
         </ToastContext.Provider>
     );
 }

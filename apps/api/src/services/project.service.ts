@@ -253,7 +253,7 @@ export async function deleteProject(user: AuthUser, projectId: string) {
 
 // ---------------------------------------------------------------------- members
 
-export async function addProjectMembers(actor: AuthUser, projectId: string, userIds: string[], role: 'lead' | 'member') {
+export async function addProjectMembers(actor: AuthUser, projectId: string, userIds: string[], role: 'lead' | 'member' | 'viewer') {
     const { project, access } = await loadProjectAccess(actor, projectId);
     if (!can.manageProjectMembers(access)) throw new Forbidden('You cannot manage members of this project');
     const unique = [...new Set(userIds)];

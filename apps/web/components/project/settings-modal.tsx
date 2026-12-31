@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import clsx from 'clsx';
+import { Archive, Trash2 } from 'lucide-react';
 import { PROJECT_COLORS, fromDateInput, toDateInput } from '~/lib/format';
 import { useDeleteProject, useSetProjectStatus, useUpdateProject } from '~/lib/hooks';
 import { projectsPath } from '~/lib/paths';
@@ -12,9 +13,9 @@ import { Button, Field, Input, Modal, Select, Textarea } from '../ui';
 /**
  * Project settings.
  *
- * Archiving and deleting are here too, because they belong next to the fields that change a
- * project's meaning, and both are reversible only up to a point: archive keeps the work, delete
- * discards it, so each needs its own confirmation.
+ * Wider than the default modal so the field groups breathe, with the destructive
+ * actions kept in their own zone at the bottom so they cannot be mistaken for
+ * ordinary edits.
  */
 export function ProjectSettingsModal({
     project,
@@ -68,17 +69,9 @@ export function ProjectSettingsModal({
             title="Project settings"
             description={project.name}
             onClose={onClose}
+            width="max-w-2xl"
             footer={
                 <>
-                    {project.status === 'active' ? (
-                        <Button variant="ghost" loading={setStatus.isPending} onClick={() => setStatus.mutate({ projectId: project.id, status: 'archived' })}>
-                            Archive
-                        </Button>
-                    ) : (
-                        <Button variant="ghost" loading={setStatus.isPending} onClick={() => setStatus.mutate({ projectId: project.id, status: 'active' })}>
-                            Restore
-                        </Button>
-                    )}
                     <Button variant="ghost" onClick={onClose}>
                         Cancel
                     </Button>
@@ -88,18 +81,21 @@ export function ProjectSettingsModal({
                 </>
             }
         >
-            <div className="space-y-4">
-                <Field label="Name" required error={name.length > 0 && name.trim().length < 2 ? 'At least 2 characters' : undefined}>
-                    <Input value={name} onChange={(event) => setName(event.target.value)} maxLength={100} />
-                </Field>
+            <div className="space-y-6">
+                <section className="space-y-3">
+                    <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-faint">Project details</h3>
+                    <Field label="Name" required error={name.length > 0 && name.trim().length < 2 ? 'At least 2 characters' : undefined}>
+                        <Input value={name} onChange={(event) => setName(event.target.value)} maxLength={100} />
+                    </Field>
+                    <Field label="Description">
+                        <Textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={2000} />
+                    </Field>
+                </section>
 
-                <Field label="Description">
-                    <Textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={2000} />
-                </Field>
-
-                <div className="grid gap-4 sm:grid-cols-2">
+                <section className="space-y-3">
+                    <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-faint">Appearance</h3>
                     <Field label="Color">
-                        <div className="flex flex-wrap gap-1.5 pt-1">
+                        <div className="flex flex-wrap gap-2 pt-1">
                             {PROJECT_COLORS.map((candidate) => (
                                 <button
                                     key={candidate}
@@ -108,52 +104,71 @@ export function ProjectSettingsModal({
                                     aria-pressed={candidate === color}
                                     onClick={() => setColor(candidate)}
                                     style={{ backgroundColor: candidate }}
-                                    className={clsx('h-6 w-6 rounded-full transition', candidate === color ? 'ring-2 ring-ink ring-offset-2' : 'hover:scale-110')}
+                                    className={clsx(
+                                        'h-7 w-7 rounded-full transition',
+                                        candidate === color ? 'ring-2 ring-brand-500 ring-offset-2' : 'hover:scale-110',
+                                    )}
                                 />
                             ))}
                         </div>
                     </Field>
+                </section>
 
-                    <Field label="Visibility" hint="Private projects are visible to their members only.">
-                        <Select value={visibility} onChange={(event) => setVisibility(event.target.value as ProjectVisibility)}>
-                            <option value="organization">Whole workspace</option>
-                            <option value="private">Members only</option>
-                        </Select>
-                    </Field>
+                <section className="space-y-3">
+                    <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-faint">Access and schedule</h3>
+                    <div className="grid gap-4 sm:grid-cols-3">
+                        <Field label="Visibility" hint="Private projects are visible to their members only.">
+                            <Select value={visibility} onChange={(event) => setVisibility(event.target.value as ProjectVisibility)}>
+                                <option value="organization">Whole workspace</option>
+                                <option value="private">Members only</option>
+                            </Select>
+                        </Field>
+                        <Field label="Start date">
+                            <Input type="date" value={startDate} max={dueDate || undefined} onChange={(event) => setStartDate(event.target.value)} />
+                        </Field>
+                        <Field label="Due date">
+                            <Input type="date" value={dueDate} min={startDate || undefined} onChange={(event) => setDueDate(event.target.value)} />
+                        </Field>
+                    </div>
+                </section>
 
-                    <Field label="Start date">
-                        <Input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} />
-                    </Field>
-
-                    <Field label="Due date">
-                        <Input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
-                    </Field>
-                </div>
-
-                <div className="flex items-start justify-between gap-3 border-t border-line pt-3">
-                    <p className="text-xs text-ink-muted">
+                <section className="rounded-lg border border-line bg-canvas/60 p-4">
+                    <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-faint">Danger zone</h3>
+                    <p className="mb-3 text-xs text-ink-muted">
                         Deleting removes every task, comment and attachment in this project. Archived projects keep their data and disappear from the active list.
                     </p>
-                    {confirmDelete ? (
-                        <div className="flex shrink-0 gap-2">
-                            <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>
-                                Keep
+                    <div className="flex flex-wrap items-center gap-2">
+                        {project.status === 'active' ? (
+                            <Button variant="ghost" loading={setStatus.isPending} onClick={() => setStatus.mutate({ projectId: project.id, status: 'archived' })} icon={<Archive className="h-4 w-4" />}>
+                                Archive project
                             </Button>
-                            <Button
-                                size="sm"
-                                variant="danger"
-                                loading={remove.isPending}
-                                onClick={() => remove.mutate(project.id, { onSuccess: () => router.push(projectsPath(slug)) })}
-                            >
-                                Delete forever
+                        ) : (
+                            <Button variant="ghost" loading={setStatus.isPending} onClick={() => setStatus.mutate({ projectId: project.id, status: 'active' })}>
+                                Restore project
                             </Button>
-                        </div>
-                    ) : (
-                        <Button size="sm" variant="danger" onClick={() => setConfirmDelete(true)}>
-                            Delete project
-                        </Button>
-                    )}
-                </div>
+                        )}
+                        {confirmDelete ? (
+                            <>
+                                <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>
+                                    Keep
+                                </Button>
+                                <Button
+                                    size="sm"
+                                    variant="danger"
+                                    loading={remove.isPending}
+                                    onClick={() => remove.mutate(project.id, { onSuccess: () => router.push(projectsPath(slug)) })}
+                                    icon={<Trash2 className="h-4 w-4" />}
+                                >
+                                    Delete forever
+                                </Button>
+                            </>
+                        ) : (
+                            <Button size="sm" variant="danger" onClick={() => setConfirmDelete(true)} icon={<Trash2 className="h-4 w-4" />}>
+                                Delete project
+                            </Button>
+                        )}
+                    </div>
+                </section>
             </div>
         </Modal>
     );
