@@ -14,21 +14,21 @@
     :root {
         color-scheme: light;
 
-        /* Brand blue ramp */
-        --brand-50: 222 235 255;
-        --brand-100: 179 212 255;
-        --brand-200: 76 154 255;
-        --brand-300: 38 132 255;
-        --brand-400: 6 110 230;
-        --brand-500: 0 82 204;
-        --brand-600: 7 71 166;
-        --brand-700: 9 50 108;
-        --brand-800: 7 39 84;
-        --brand-900: 9 30 66;
+        /* Brand blue ramp (#2596be) */
+        --brand-50: 242 249 251;
+        --brand-100: 229 242 247;
+        --brand-200: 201 229 239;
+        --brand-300: 146 203 223;
+        --brand-400: 92 176 206;
+        --brand-500: 37 150 190;
+        --brand-600: 31 128 162;
+        --brand-700: 24 98 124;
+        --brand-800: 17 68 86;
+        --brand-900: 9 38 48;
 
         /* accent: solid control color; on-accent is the label drawn on top of it */
-        --accent: 0 82 204;
-        --accent-hover: 7 71 166;
+        --accent: 37 150 190;
+        --accent-hover: 31 128 162;
         --on-accent: 255 255 255;
 
         /* Neutral tones */
@@ -37,7 +37,7 @@
         --elevated: 255 255 255;
         --subtle: 244 245 247;
         --hover: 235 236 240;
-        --active: 222 235 255;
+        --active: 224 242 248;
         --backdrop: 23 43 77;
 
         /* lines + text */
@@ -93,27 +93,27 @@
         color-scheme: dark;
 
         /* ZORQENsian-style dark: cool navy surfaces + brand blue accents */
-        --brand-50: 13 33 64;
-        --brand-100: 16 42 84;
-        --brand-200: 20 58 120;
-        --brand-300: 38 132 255;
-        --brand-400: 76 154 255;
-        --brand-500: 87 157 255;
-        --brand-600: 87 157 255;
-        --brand-700: 153 197 255;
-        --brand-800: 204 224 255;
-        --brand-900: 222 235 255;
+        --brand-50: 11 45 57;
+        --brand-100: 16 55 75;
+        --brand-200: 20 75 105;
+        --brand-300: 40 120 160;
+        --brand-400: 60 140 180;
+        --brand-500: 80 165 205;
+        --brand-600: 80 165 205;
+        --brand-700: 140 195 220;
+        --brand-800: 200 225 240;
+        --brand-900: 233 244 248;
 
-        --accent: 87 157 255;
-        --accent-hover: 121 173 255;
-        --on-accent: 9 30 66;
+        --accent: 80 165 205;
+        --accent-hover: 110 185 220;
+        --on-accent: 9 30 50;
 
         --canvas: 22 26 29;
         --surface: 34 39 43;
         --elevated: 40 46 51;
         --subtle: 40 46 51;
         --hover: 46 53 59;
-        --active: 13 33 64;
+        --active: 11 45 57;
         --backdrop: 0 0 0;
 
         --line: 56 64 72;

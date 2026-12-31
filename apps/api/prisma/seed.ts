@@ -96,7 +96,7 @@ const PROJECTS: ProjectSpec[] = [
     {
         name: 'Website Relaunch',
         description: 'Marketing site rebuild on the new design system, ahead of the Q4 launch.',
-        color: '#6366f1',
+        color: '#2596be',
         team: 'engineering',
         lead: 'simon@zorqen.local',
         members: ['simon@zorqen.local', 'marcus@zorqen.local', 'priya@zorqen.local', 'ada@zorqen.local'],

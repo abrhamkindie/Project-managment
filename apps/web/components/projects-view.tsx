@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import {
     Archive,
     ArchiveRestore,
+    ArrowRight,
     CalendarClock,
     CheckCircle2,
     FolderOpen,
@@ -123,6 +124,7 @@ export function ProjectsView({ orgId, slug, role }: { orgId: string; slug: strin
                     hint={`of ${visibleTasks} in view`}
                     icon={CheckCircle2}
                     tone="success"
+                    progress={visibleTasks > 0 ? Math.round((completedTasks / visibleTasks) * 100) : 0}
                 />
                 <OverviewCard
                     label="Overdue projects"
@@ -130,6 +132,7 @@ export function ProjectsView({ orgId, slug, role }: { orgId: string; slug: strin
                     hint="Past their due date"
                     icon={CalendarClock}
                     tone={overdueCount > 0 ? 'danger' : 'neutral'}
+                    progress={activeTotal > 0 ? Math.round(((activeTotal - overdueCount) / activeTotal) * 100) : 0}
                 />
             </section>
 
@@ -277,32 +280,44 @@ function OverviewCard({
     hint,
     icon: Icon,
     tone = 'neutral',
+    progress,
 }: {
     label: string;
     value: number;
     hint?: string;
     icon: React.ComponentType<{ className?: string }>;
     tone?: 'neutral' | 'success' | 'danger' | 'brand' | 'warning';
+    progress?: number;
 }) {
-    const iconTone = {
-        neutral: 'text-ink-faint bg-canvas',
-        success: 'text-green-600 bg-green-50',
-        danger: 'text-danger bg-red-50',
-        brand: 'text-brand-600 bg-brand-50',
-        warning: 'text-amber-600 bg-amber-50',
-    }[tone];
     const valueTone = tone === 'danger' && value > 0 ? 'text-danger' : 'text-ink';
+    const isDanger = tone === 'danger' && value > 0;
+    const badgeValue = progress !== undefined ? (isDanger ? 100 - progress : progress) : null;
 
     return (
-        <div className="card flex items-center gap-4 px-5 py-4 transition hover:border-line-strong">
-            <span className={clsx('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg', iconTone)}>
-                <Icon className="h-5 w-5" aria-hidden />
-            </span>
-            <div className="min-w-0 flex-1">
-                <p className="text-xs font-medium text-ink-muted">{label}</p>
-                <p className={clsx('mt-1 text-2xl font-semibold leading-none tracking-tight tabular-nums', valueTone)}>{value}</p>
-                {hint ? <p className="mt-1.5 truncate text-xs text-ink-faint">{hint}</p> : null}
+        <div className="rounded-xl border border-line bg-surface p-5 shadow-sm">
+            <div className="flex items-start justify-between gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-500">
+                    <Icon className="h-[18px] w-[18px]" aria-hidden />
+                </span>
+                {badgeValue !== null ? (
+                    <span
+                        className={clsx(
+                            'inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-medium',
+                            isDanger ? 'bg-red-50 text-danger' : 'bg-green-50 text-green-700',
+                        )}
+                    >
+                        {isDanger ? '↓' : '↑'} {badgeValue}%
+                    </span>
+                ) : null}
             </div>
+            <p className="mt-3 text-sm font-medium text-ink-muted">{label}</p>
+            <p className={clsx('mt-1 text-3xl font-bold leading-none tracking-tight tabular-nums', valueTone)}>{value}</p>
+            {hint ? (
+                <p className="mt-3 flex items-center gap-1 text-xs text-ink-faint">
+                    <span className="truncate">{hint}</span>
+                    <ArrowRight className="h-3 w-3 shrink-0" aria-hidden />
+                </p>
+            ) : null}
         </div>
     );
 }
