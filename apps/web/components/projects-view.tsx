@@ -90,20 +90,22 @@ export function ProjectsView({ orgId, slug, role }: { orgId: string; slug: strin
 
     return (
         <Page>
-            <PageHeader
-                title="Projects"
-                description="Every project you can see in this workspace."
-                actions={
-                    canCreateProject(role) ? (
+            <section className="mb-6 overflow-hidden rounded-2xl border border-brand-100 bg-brand-50/40 p-6 shadow-sm">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div className="min-w-0">
+                        <h1 className="text-2xl font-bold tracking-tight text-ink">Projects</h1>
+                        <p className="mt-1 text-sm text-ink-muted">Every project you can see in this workspace.</p>
+                    </div>
+                    {canCreateProject(role) ? (
                         <Button variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setCreating(true)}>
                             New project
                         </Button>
-                    ) : null
-                }
-            />
+                    ) : null}
+                </div>
+            </section>
 
             {/* Overview cards */}
-            <section aria-label="Project overview" className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <section aria-label="Project overview" className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <OverviewCard
                     label="Active projects"
                     value={activeTotal}
@@ -136,7 +138,7 @@ export function ProjectsView({ orgId, slug, role }: { orgId: string; slug: strin
                 />
             </section>
 
-            <div className="mb-4 flex flex-wrap items-center gap-2">
+            <div className="mb-5 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface p-3 shadow-sm">
                 <Tabs
                     value={status}
                     onChange={(next) => {
@@ -236,7 +238,7 @@ export function ProjectsView({ orgId, slug, role }: { orgId: string; slug: strin
                     }
                 />
             ) : view === 'grid' ? (
-                <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                     {items.map((project) => (
                         <li key={project.id} className="relative">
                             <ProjectCard project={project} slug={slug} onDeleteRequest={() => setConfirming(project)} />
@@ -294,15 +296,19 @@ function OverviewCard({
     const badgeValue = progress !== undefined ? (isDanger ? 100 - progress : progress) : null;
 
     return (
-        <div className="rounded-xl border border-line bg-surface p-5 shadow-sm">
-            <div className="flex items-start justify-between gap-3">
+        <div className="rounded-xl border border-line bg-surface p-3 shadow-sm transition hover:shadow-md">
+            <div className="flex items-center gap-3">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-500">
-                    <Icon className="h-[18px] w-[18px]" aria-hidden />
+                    <Icon className="h-4 w-4" aria-hidden />
                 </span>
+                <div className="min-w-0 flex-1">
+                    <p className="text-xs font-medium text-ink-muted">{label}</p>
+                    <p className={clsx('mt-0.5 text-xl font-bold leading-none tracking-tight tabular-nums', valueTone)}>{value}</p>
+                </div>
                 {badgeValue !== null ? (
                     <span
                         className={clsx(
-                            'inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-medium',
+                            'inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-medium',
                             isDanger ? 'bg-red-50 text-danger' : 'bg-green-50 text-green-700',
                         )}
                     >
@@ -310,13 +316,8 @@ function OverviewCard({
                     </span>
                 ) : null}
             </div>
-            <p className="mt-3 text-sm font-medium text-ink-muted">{label}</p>
-            <p className={clsx('mt-1 text-3xl font-bold leading-none tracking-tight tabular-nums', valueTone)}>{value}</p>
             {hint ? (
-                <p className="mt-3 flex items-center gap-1 text-xs text-ink-faint">
-                    <span className="truncate">{hint}</span>
-                    <ArrowRight className="h-3 w-3 shrink-0" aria-hidden />
-                </p>
+                <p className="mt-2 truncate text-[11px] text-ink-faint">{hint}</p>
             ) : null}
         </div>
     );
@@ -330,14 +331,14 @@ function ProjectCard({ project, slug, onDeleteRequest }: { project: ProjectSumma
     const overdue = project.status === 'active' && dueDays !== null && dueDays < 0;
 
     return (
-        <div className="card group relative flex h-full flex-col overflow-hidden transition hover:border-brand-300 hover:shadow-pop">
+        <div className="card group relative flex h-full flex-col overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md">
             <span className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: project.color }} aria-hidden />
-            <div className="flex flex-1 flex-col gap-3 p-4 pl-5">
+            <div className="flex flex-1 flex-col gap-2.5 p-4 pl-5">
                 <div className="flex items-start gap-2">
                     <Link href={projectPath(slug, project.id)} className="min-w-0 flex-1">
                         <span className="flex items-center gap-2">
                             <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: project.color }} aria-hidden />
-                            <span className="truncate text-base font-semibold text-ink group-hover:text-brand-700">{project.name}</span>
+                            <span className="truncate text-sm font-semibold text-ink group-hover:text-brand-700">{project.name}</span>
                         </span>
                     </Link>
                     <div className="flex shrink-0 items-center gap-1.5">
@@ -347,9 +348,9 @@ function ProjectCard({ project, slug, onDeleteRequest }: { project: ProjectSumma
                 </div>
 
                 {project.description ? (
-                    <p className="line-clamp-2 text-sm text-ink-muted">{project.description}</p>
+                    <p className="line-clamp-2 text-xs text-ink-muted">{project.description}</p>
                 ) : (
-                    <p className="text-sm italic text-ink-faint">No description</p>
+                    <p className="text-xs italic text-ink-faint">No description</p>
                 )}
 
                 <div className="mt-auto space-y-2">
