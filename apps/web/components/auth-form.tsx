@@ -191,6 +191,14 @@ export function AuthForm({
     if (challenge) {
         return (
             <div className="space-y-6">
+                <div className="flex items-center gap-2">
+                    <svg viewBox="0 0 40 40" className="h-8 w-8 shrink-0" aria-hidden>
+                        <rect x="8" y="8" width="24" height="4" rx="2" fill="rgb(var(--brand-500))" />
+                        <rect x="6" y="18" width="28" height="4" rx="2" transform="rotate(-34 20 20)" fill="rgb(var(--brand-500))" />
+                        <rect x="8" y="32" width="24" height="4" rx="2" fill="rgb(var(--brand-500))" />
+                    </svg>
+                    <span className="text-xl font-extrabold tracking-tight text-brand-500">Zorqen</span>
+                </div>
                 <header className="space-y-1">
                     <h2 className="text-2xl font-semibold text-ink">Confirm it is you</h2>
                     <p className="text-sm text-ink-muted">Enter the six-digit code from your authenticator app, or one of your backup codes.</p>
@@ -202,6 +210,10 @@ export function AuthForm({
 
     return (
         <div className="space-y-6">
+            <div className="flex items-center gap-2">
+                <img src="/logo.png" alt="Zorqen" className="h-10 w-auto" />
+                <span className="text-xl font-extrabold tracking-tight text-brand-500">Zorqen</span>
+            </div>
             <header className="space-y-1">
                 <h2 className="text-2xl font-semibold text-ink">{mode === 'login' ? 'Welcome back' : 'Create your account'}</h2>
                 <p className="text-sm text-ink-muted">

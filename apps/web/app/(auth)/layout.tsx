@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { ThemeToggle } from "~/components/theme-toggle";
 
@@ -11,19 +10,6 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       </div>
 
       <div className="w-full max-w-sm">
-        <Link
-          href="/"
-          className="mb-8 flex items-center justify-center gap-2 text-ink"
-        >
-          <span
-            className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent text-sm font-bold text-on-accent"
-            aria-hidden
-          >
-            O
-          </span>
-          <span className="text-lg font-semibold tracking-tight">ZORQEN</span>
-        </Link>
-
         <div className="card p-6 sm:p-8">{children}</div>
       </div>
     </main>
