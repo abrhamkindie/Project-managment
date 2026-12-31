@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import clsx from 'clsx';
-import { ChevronsUpDown, FolderOpen, Layers, PanelLeftClose, PanelLeftOpen, Wifi, WifiOff } from 'lucide-react';
+import { ChevronsUpDown, FolderOpen, PanelLeftClose, PanelLeftOpen, Wifi, WifiOff } from 'lucide-react';
 import { usePeople, usePresence } from '~/lib/hooks';
 import { projectsPath } from '~/lib/paths';
 import { useRealtime } from '~/lib/realtime';
@@ -59,10 +59,18 @@ export function SidebarNav({
                     collapsed && 'justify-center px-0',
                 )}
             >
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent text-[rgb(var(--on-accent))]">
-                    <Layers className="h-4 w-4" aria-hidden />
-                </span>
-                {!collapsed ? <span className="truncate text-base font-extrabold tracking-tight text-brand-500">Zorqen</span> : null}
+                {collapsed ? (
+                    <svg viewBox="0 0 40 40" className="h-7 w-7 shrink-0" aria-hidden>
+                        <rect x="8" y="8" width="24" height="4" rx="2" fill="rgb(var(--brand-500))" />
+                        <rect x="6" y="18" width="28" height="4" rx="2" transform="rotate(-34 20 20)" fill="rgb(var(--brand-500))" />
+                        <rect x="8" y="32" width="24" height="4" rx="2" fill="rgb(var(--brand-500))" />
+                    </svg>
+                ) : (
+                    <>
+                        <img src="/logo.png" alt="Zorqen" className="h-7 w-auto" />
+                        <span className="truncate text-base font-extrabold tracking-tight text-brand-500">Zorqen</span>
+                    </>
+                )}
             </div>
 
             {/* Workspace switcher header */}
