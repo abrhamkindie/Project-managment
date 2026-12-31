@@ -11,10 +11,6 @@ import { Page, PageHeader } from './page-shell';
 
 /**
  * The notification inbox.
- *
- * Rows carry a `link` written by the API, which cannot know the workspace slug in this browser's
- * URL — the root-level shim routes turn `/projects/:id` into `/w/<slug>/projects/:id`, so the
- * inbox can navigate to the link exactly as stored.
  */
 export function InboxView() {
     const router = useRouter();
@@ -26,7 +22,6 @@ export function InboxView() {
     const dismiss = useDeleteNotification();
 
     const open = (notification: NotificationDto) => {
-        // Marking read is fire-and-forget: leaving the inbox must not wait on a PATCH.
         if (!notification.readAt) markRead.mutate([notification.id]);
         if (notification.link) router.push(notification.link);
     };
@@ -82,36 +77,53 @@ export function InboxView() {
                     description="When someone assigns you work, comments on a task or closes a due date, it shows up here."
                 />
             ) : (
-                <ul className="card divide-y divide-line">
-                    {items.map((notification) => (
-                        <li key={notification.id} className="flex items-start gap-3 px-4 py-3">
-                            <span className="mt-0.5 shrink-0 text-ink-faint" aria-hidden>
-                                {IconFor(notification.type)}
-                            </span>
-
-                            <button type="button" onClick={() => open(notification)} className="min-w-0 flex-1 text-left">
-                                <span className="flex items-center gap-2">
-                                    {!notification.readAt ? <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500" aria-label="Unread" /> : null}
-                                    <span className={notification.readAt ? 'truncate text-sm text-ink-muted' : 'truncate text-sm font-medium text-ink'}>
-                                        {notification.title}
-                                    </span>
+                <ul className="card divide-y divide-line overflow-hidden">
+                    {items.map((notification) => {
+                        const unread = !notification.readAt;
+                        return (
+                            <li
+                                key={notification.id}
+                                className={unread ? 'flex items-start gap-3 bg-brand-50/40 px-4 py-3' : 'flex items-start gap-3 px-4 py-3'}
+                            >
+                                <span className="mt-0.5 shrink-0 text-ink-faint" aria-hidden>
+                                    {IconFor(notification.type)}
                                 </span>
-                                {notification.body ? <p className="mt-0.5 line-clamp-2 text-xs text-ink-faint">{notification.body}</p> : null}
-                                <p className="mt-1 text-[11px] text-ink-faint">{relativeTime(notification.createdAt)}</p>
-                            </button>
 
-                            <div className="flex shrink-0 items-center gap-1">
-                                {!notification.readAt ? (
-                                    <Button variant="ghost" size="sm" aria-label="Mark read" loading={markRead.isPending} onClick={() => markRead.mutate([notification.id])}>
-                                        <CheckCheck className="h-4 w-4" />
-                                    </Button>
-                                ) : null}
-                                <Button variant="ghost" size="sm" aria-label="Delete notification" onClick={() => dismiss.mutate(notification.id)}>
-                                    <X className="h-4 w-4" />
-                                </Button>
-                            </div>
-                        </li>
-                    ))}
+                                <button type="button" onClick={() => open(notification)} className="min-w-0 flex-1 text-left">
+                                    <span className="flex items-center gap-2">
+                                        {unread ? <span className="h-2 w-2 shrink-0 rounded-full bg-brand-500" aria-label="Unread" /> : null}
+                                        <span className={unread ? 'truncate text-sm font-semibold text-ink' : 'truncate text-sm text-ink-muted'}>
+                                            {notification.title}
+                                        </span>
+                                    </span>
+                                    {notification.body ? <p className="mt-0.5 line-clamp-2 text-xs text-ink-faint">{notification.body}</p> : null}
+                                    <p className="mt-1 text-[11px] text-ink-faint">{relativeTime(notification.createdAt)}</p>
+                                </button>
+
+                                <div className="flex shrink-0 items-center gap-1">
+                                    {unread ? (
+                                        <button
+                                            type="button"
+                                            aria-label="Mark read"
+                                            disabled={markRead.isPending}
+                                            onClick={() => markRead.mutate([notification.id])}
+                                            className="rounded-md p-1 text-ink-faint transition hover:bg-brand-50 hover:text-brand-700 disabled:opacity-50"
+                                        >
+                                            <CheckCheck className="h-4 w-4" />
+                                        </button>
+                                    ) : null}
+                                    <button
+                                        type="button"
+                                        aria-label="Delete notification"
+                                        onClick={() => dismiss.mutate(notification.id)}
+                                        className="rounded-md p-1 text-ink-faint transition hover:bg-red-50 hover:text-danger"
+                                    >
+                                        <X className="h-4 w-4" />
+                                    </button>
+                                </div>
+                            </li>
+                        );
+                    })}
                 </ul>
             )}
 
@@ -132,7 +144,6 @@ export function InboxView() {
     );
 }
 
-/** The type is a stable enum from the API; anything unknown still renders as a plain inbox row. */
 function IconFor(type: string) {
     if (type.startsWith('comment')) return <MessageSquare className="h-4 w-4" />;
     if (type.startsWith('member') || type.startsWith('project.member')) return <UserPlus className="h-4 w-4" />;

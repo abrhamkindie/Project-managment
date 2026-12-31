@@ -21,7 +21,34 @@ export function useMarkNotificationsRead() {
     const client = useQueryClient();
     return useMutation({
         mutationFn: (ids?: string[]) => api.post<{ updated: number }>('/notifications/read', { ids }),
-        onSuccess: () => void client.invalidateQueries({ queryKey: ['notifications'] }),
+        onMutate: async (ids) => {
+            await client.cancelQueries({ queryKey: ['notifications'] });
+            const previous = client.getQueriesData({ queryKey: ['notifications'] });
+            const idSet = ids && ids.length ? new Set(ids) : null;
+            const now = new Date().toISOString();
+            client.setQueriesData({ queryKey: ['notifications'] }, (old: any) => {
+                if (!old || !Array.isArray(old.items)) return old;
+                let marked = 0;
+                const items = old.items.map((notification: any) => {
+                    if (notification.readAt) return notification;
+                    if (idSet && !idSet.has(notification.id)) return notification;
+                    marked += 1;
+                    return { ...notification, readAt: now };
+                });
+                return { ...old, items, unread: Math.max(0, (old.unread ?? 0) - marked) };
+            });
+            return { previous };
+        },
+        onError: (_error, _ids, context) => {
+            context?.previous?.forEach(([key, data]) => {
+                client.setQueryData(key, data);
+            });
+        },
+        onSettled: () => {
+            // Mark stale without refetching, so a just-read item stays visible in the
+            // current view (including the "Unread" tab) instead of disappearing.
+            void client.invalidateQueries({ queryKey: ['notifications'], refetchType: 'none' });
+        },
     });
 }
 

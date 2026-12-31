@@ -11,15 +11,9 @@ import {
     useUpdateCycle,
 } from '~/lib/hooks';
 import { formatDate } from '~/lib/format';
-import type { CycleDto, CycleStatus } from '~/lib/types';
+import type { CycleDto } from '~/lib/types';
 import { Button, Field, Input, Modal, ProgressBar, Skeleton } from '../ui';
 import { useConfirm } from '../confirm';
-
-const STATUS_TONE: Record<CycleStatus, string> = {
-    draft: 'bg-slate-100 text-slate-600',
-    active: 'bg-brand-500/10 text-brand-700',
-    closed: 'bg-amber-100 text-amber-700',
-};
 
 function todayPlus(days: number): string {
     const date = new Date();
@@ -27,13 +21,6 @@ function todayPlus(days: number): string {
     return date.toISOString().slice(0, 10);
 }
 
-/**
- * Sprint (cycle) management for one project.
- *
- * Lists cycles newest-first with their scope, lets a manager open a two-week draft, activate
- * it (which auto-closes the previous active one) and close it, returning unfinished work to the
- * backlog. Deleting only detaches — tasks always survive.
- */
 export function CyclesModal({ projectId, canEdit, onClose }: { projectId: string; canEdit: boolean; onClose: () => void }) {
     const cycles = useCycles(projectId);
     const create = useCreateCycle(projectId);
@@ -60,59 +47,62 @@ export function CyclesModal({ projectId, canEdit, onClose }: { projectId: string
 
     return (
         <Modal title="Cycles" description="Time-boxed slices of this project's backlog." onClose={onClose} width="max-w-2xl">
-            {cycles.isLoading ? <Skeleton className="h-40" /> : null}
+            <div className="space-y-4">
+                <ul className="card divide-y divide-line overflow-hidden">
+                    {cycles.isLoading ? <li className="px-3 py-2"><Skeleton className="h-8" /></li> : null}
+                    {cycles.data?.map((cycle) => (
+                        <CycleRow
+                            key={cycle.id}
+                            cycle={cycle}
+                            canEdit={canEdit}
+                            busy={update.isPending || close.isPending || remove.isPending}
+                            onActivate={() => update.mutate({ cycleId: cycle.id, patch: { status: 'active' } })}
+                            onCloseCycle={() => close.mutate(cycle.id)}
+                            onDelete={async () => {
+                                if (await confirm({ title: 'Delete cycle', description: `Delete ${cycle.name}? Tasks are detached.`, confirmLabel: 'Delete', tone: 'danger', icon: <Trash2 className="h-5 w-5" /> })) {
+                                    remove.mutate(cycle.id);
+                                }
+                            }}
+                        />
+                    ))}
+                    {!cycles.isLoading && (cycles.data?.length ?? 0) === 0 ? (
+                        <li className="px-3 py-2 text-sm text-ink-muted">No cycles yet.</li>
+                    ) : null}
+                </ul>
 
-            {!cycles.isLoading && (cycles.data?.length ?? 0) === 0 ? (
-                <p className="py-6 text-center text-sm text-ink-muted">No cycles yet. Create one to start planning a sprint.</p>
-            ) : null}
-
-            <ul className="card divide-y divide-line overflow-hidden">
-                {cycles.data?.map((cycle) => (
-                    <CycleRow
-                        key={cycle.id}
-                        cycle={cycle}
-                        canEdit={canEdit}
-                        busy={update.isPending || close.isPending || remove.isPending}
-                        onActivate={() => update.mutate({ cycleId: cycle.id, patch: { status: 'active' } })}
-                        onCloseCycle={() => close.mutate(cycle.id)}
-                        onDelete={async () => {
-                            if (await confirm({ title: 'Delete cycle', description: `Delete ${cycle.name}? Tasks are detached.`, confirmLabel: 'Delete', tone: 'danger', icon: <Trash2 className="h-5 w-5" /> })) {
-                                remove.mutate(cycle.id);
-                            }
-                        }}
-                    />
-                ))}
-            </ul>
-
-            {canEdit ? (
-                showForm ? (
-                    <div className="mt-4 space-y-3 rounded-lg bg-canvas p-3">
-                        <Field label="Name">
-                            <Input value={draft.name} autoFocus placeholder="Cycle 3" onChange={(event) => setDraft((d) => ({ ...d, name: event.target.value }))} />
-                        </Field>
-                        <div className="grid grid-cols-2 gap-3">
-                            <Field label="Starts">
-                                <Input type="date" value={draft.startsAt} max={draft.endsAt || undefined} onChange={(event) => setDraft((d) => ({ ...d, startsAt: event.target.value }))} />
-                            </Field>
-                            <Field label="Ends">
-                                <Input type="date" value={draft.endsAt} min={draft.startsAt || undefined} onChange={(event) => setDraft((d) => ({ ...d, endsAt: event.target.value }))} />
-                            </Field>
-                        </div>
-                        <div className="flex justify-end gap-2">
-                            <Button size="sm" variant="ghost" onClick={() => setShowForm(false)}>
-                                Cancel
+                {canEdit ? (
+                    <div className="space-y-3 border-t border-line pt-3">
+                        {showForm ? (
+                            <>
+                                <p className="text-xs font-semibold uppercase text-ink-faint">New cycle</p>
+                                <Field label="Name">
+                                    <Input value={draft.name} autoFocus placeholder="Cycle 3" onChange={(event) => setDraft((d) => ({ ...d, name: event.target.value }))} />
+                                </Field>
+                                <div className="grid grid-cols-2 gap-3">
+                                    <Field label="Starts">
+                                        <Input type="date" value={draft.startsAt} max={draft.endsAt || undefined} onChange={(event) => setDraft((d) => ({ ...d, startsAt: event.target.value }))} />
+                                    </Field>
+                                    <Field label="Ends">
+                                        <Input type="date" value={draft.endsAt} min={draft.startsAt || undefined} onChange={(event) => setDraft((d) => ({ ...d, endsAt: event.target.value }))} />
+                                    </Field>
+                                </div>
+                                <div className="flex justify-end gap-2">
+                                    <Button size="sm" variant="ghost" onClick={() => setShowForm(false)}>
+                                        Cancel
+                                    </Button>
+                                    <Button size="sm" variant="primary" loading={create.isPending} disabled={!draft.name.trim()} onClick={submit}>
+                                        Create cycle
+                                    </Button>
+                                </div>
+                            </>
+                        ) : (
+                            <Button size="sm" variant="primary" icon={<Plus className="h-4 w-4" />} onClick={() => setShowForm(true)}>
+                                New cycle
                             </Button>
-                            <Button size="sm" variant="primary" loading={create.isPending} disabled={!draft.name.trim()} onClick={submit}>
-                                Create cycle
-                            </Button>
-                        </div>
+                        )}
                     </div>
-                ) : (
-                    <Button size="sm" variant="secondary" className="mt-4" icon={<Plus className="h-4 w-4" />} onClick={() => setShowForm(true)}>
-                        New cycle
-                    </Button>
-                )
-            ) : null}
+                ) : null}
+            </div>
         </Modal>
     );
 }
@@ -133,32 +123,68 @@ function CycleRow({
     onDelete: () => void;
 }) {
     const pct = cycle.taskCount > 0 ? Math.round((cycle.doneCount / cycle.taskCount) * 100) : 0;
+    const isActive = cycle.status === 'active';
     return (
-        <li className="flex items-center justify-between gap-3 py-2.5">
-            <div className="min-w-0">
+        <li className="flex items-center gap-3 px-3 py-2">
+            <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                    <span className="truncate text-sm font-medium text-ink">{cycle.name}</span>
-                    <span className={clsx('chip rounded-full px-1.5 py-0.5 text-[10px] font-semibold uppercase', STATUS_TONE[cycle.status])}>{cycle.status}</span>
+                    <span className="truncate text-base font-semibold text-ink">{cycle.name}</span>
+                    <span
+                        className={clsx(
+                            'inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase',
+                            isActive ? 'bg-brand-50 text-brand-700' : 'bg-canvas text-ink-muted border border-line',
+                        )}
+                    >
+                        {cycle.status}
+                    </span>
                 </div>
-                <p className="mt-0.5 text-xs text-ink-muted">
-                    #{cycle.number} · {formatDate(cycle.startsAt)} – {formatDate(cycle.endsAt)} · {cycle.doneCount}/{cycle.taskCount} done{cycle.taskCount > 0 ? ` (${pct}%)` : ''}
-                </p>
-                {cycle.taskCount > 0 ? <ProgressBar value={pct} className="mt-1.5 h-1.5 w-40" tone={pct === 100 ? 'success' : 'brand'} /> : null}
+                <div className="mt-1 flex items-center gap-2 text-sm text-ink-muted">
+                    <span>#{cycle.number}</span>
+                    <span>·</span>
+                    <span>{formatDate(cycle.startsAt)} – {formatDate(cycle.endsAt)}</span>
+                    {cycle.taskCount > 0 ? (
+                        <>
+                            <span>·</span>
+                            <span>{cycle.doneCount}/{cycle.taskCount} done</span>
+                        </>
+                    ) : null}
+                </div>
+                {cycle.taskCount > 0 ? (
+                    <ProgressBar value={pct} className="mt-2 h-1 w-full" tone={pct === 100 ? 'success' : 'brand'} />
+                ) : null}
             </div>
             {canEdit ? (
                 <div className="flex shrink-0 items-center gap-1">
                     {cycle.status !== 'active' ? (
-                        <Button size="sm" variant="ghost" disabled={busy} icon={<Play className="h-3.5 w-3.5" />} onClick={onActivate}>
-                            Start
-                        </Button>
+                        <button
+                            type="button"
+                            disabled={busy}
+                            onClick={onActivate}
+                            className="rounded-md p-1 text-ink-faint transition hover:bg-brand-50 hover:text-brand-700 disabled:opacity-50"
+                            aria-label={`Start ${cycle.name}`}
+                        >
+                            <Play className="h-4 w-4" />
+                        </button>
                     ) : (
-                        <Button size="sm" variant="ghost" disabled={busy} icon={<CheckCircle2 className="h-3.5 w-3.5" />} onClick={onCloseCycle}>
-                            Close
-                        </Button>
+                        <button
+                            type="button"
+                            disabled={busy}
+                            onClick={onCloseCycle}
+                            className="rounded-md p-1 text-ink-faint transition hover:bg-green-50 hover:text-green-700 disabled:opacity-50"
+                            aria-label={`Close ${cycle.name}`}
+                        >
+                            <CheckCircle2 className="h-4 w-4" />
+                        </button>
                     )}
-                    <Button size="sm" variant="ghost" disabled={busy} aria-label={`Delete ${cycle.name}`} onClick={onDelete} className="text-danger">
-                        <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+                    <button
+                        type="button"
+                        disabled={busy}
+                        onClick={onDelete}
+                        className="rounded-md p-1 text-ink-faint transition hover:bg-red-50 hover:text-danger disabled:opacity-50"
+                        aria-label={`Delete ${cycle.name}`}
+                    >
+                        <Trash2 className="h-4 w-4" />
+                    </button>
                 </div>
             ) : null}
         </li>
